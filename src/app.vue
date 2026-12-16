@@ -58,9 +58,6 @@ const introLandingSoundMax = 30; // max landing ticks across the intro
 const introClearDuration = 380; // ms for a tile to fly off-screen
 // Sweep spans the chips-in-sack clip so the disappearance is timed to the sound.
 const introClearStagger = Math.max(80, clearSoundDurationMs - introClearDuration);
-// New Game board-clear direction: "down" drops the board off the bottom of the
-// screen; "right" (the original) slides it off the right edge.
-const introClearDirection: "down" | "right" = "down";
 const isAssembling = ref(false);
 // True from initial mount until the drop-in positions tiles off-screen, so the
 // un-textured board never flashes at rest while images preload.
@@ -923,7 +920,7 @@ function stopClearOut(): void {
   introClearMeshes = [];
 }
 
-// New Game exit: fling the current tiles off the side of the screen (kept
+// New Game exit: fling the current tiles below the screen (kept
 // mounted) before the fresh board drops in. Uses the same screen-space
 // calibration so the sweep direction is correct at any camera angle.
 function runClearOut(onDone: () => void): void {
@@ -957,20 +954,16 @@ function runClearOut(onDone: () => void): void {
   const vX = measureAxisVector(sample, "X", 200);
   const vY = measureAxisVector(sample, "Y", 200);
   const det = vX.dx * vY.dy - vY.dx * vX.dy;
-  // Screen displacement that carries a tile off the chosen edge.
-  const width = sceneRoot.value?.clientWidth || window.innerWidth;
   const height = sceneRoot.value?.clientHeight || window.innerHeight;
-  const screenX = introClearDirection === "down" ? 0 : width * 1.25;
-  const screenY =
-    introClearDirection === "down" ? height * 1.4 : width * 0.15;
+  const screenY = height * 1.4;
   let localX = 0;
   let localY = 0;
   if (Math.abs(det) > 1e-6) {
-    localX = (screenX * vY.dy - screenY * vY.dx) / det;
-    localY = (screenY * vX.dx - screenX * vX.dy) / det;
+    localX = (-screenY * vY.dx) / det;
+    localY = (screenY * vX.dx) / det;
   }
 
-  // Sweep: rightmost tiles leave first.
+  // Stagger the sweep by mesh position, then add random jitter.
   const positioned = meshes.map((el) => ({
     el,
     x: el.getBoundingClientRect().left,
@@ -983,7 +976,6 @@ function runClearOut(onDone: () => void): void {
   for (const item of positioned) {
     item.el.style.willChange = "transform";
   }
-  // anime.js staggered sweep — rightmost tiles leave first.
   const clearAnim = animate(meshes, {
     translateX: localX,
     translateY: localY,
