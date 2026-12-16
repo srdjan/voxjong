@@ -41,7 +41,6 @@
   --table-bg-dark-start: #0e1814;
   --table-bg-dark-mid: #08110e;
   --table-bg-dark-end: #030807;
-  --tile-face: #e6d8b8;
   --tile-top: #f6ead0;
   --tile-side: #e1d2af;
   --tile-side-front-back: #d0c2a2;
@@ -58,7 +57,6 @@
   --tile-hover-top: #ffe5a8;
   --tile-hover-front-back: #ecd49c;
   --tile-hover-left-right: #dfc993;
-  --tile-blocked: #f6ead0;
   --tile-blocked-top: #f6ead0;
   --tile-blocked-top-opacity: 1;
   --tile-disabled-art-cover: var(--tile-top);
@@ -124,7 +122,6 @@
   --ui-thumb-hover: #dfd399;
   --ui-thumb-active: #f1e5aa;
   --ui-color-scheme: dark;
-  --tile-face: #1e1e1e;
   --tile-top: #1e1e1e;
   --tile-side: #2a2a2a;
   --tile-side-front-back: #272727;
@@ -141,7 +138,6 @@
   --tile-hover-top: #3b301f;
   --tile-hover-front-back: #2f271a;
   --tile-hover-left-right: #2d2519;
-  --tile-blocked: #181818;
   --tile-blocked-top: var(--tile-top);
   --tile-blocked-top-opacity: 1;
   --tile-disabled-art-cover: var(--tile-top);
@@ -277,7 +273,6 @@
 
 .scene :deep(.polycss-mesh.is-removed),
 .scene :deep(.polycss-mesh [data-facename].is-face-hidden),
-.scene :deep(.polycss-mesh [data-facevisible="false"]),
 .scene :deep(.polycss-mesh [data-face-visible="false"]) {
   visibility: hidden;
   pointer-events: none;
