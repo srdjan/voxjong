@@ -68,6 +68,38 @@ describe("Mahjong session snapshots", () => {
     ).toEqual(removedIds);
   });
 
+  it.each([
+    { name: "two flowers", removedTileIds: [45, 46] },
+    { name: "two Sou3 and two Sou8", removedTileIds: [0, 1, 13, 41] },
+  ])("restores seed 2271560481 with $name", ({ removedTileIds: ids }) => {
+    const snapshot = restoreSessionSnapshot({
+      version: gameUrlStateVersion,
+      seed: 2271560481,
+      removedTileIds: ids,
+    });
+
+    expect(
+      snapshot?.deal.tiles
+        .filter((tile) => tile.removed)
+        .map((tile) => tile.id)
+        .sort((left, right) => left - right)
+    ).toEqual(ids);
+  });
+
+  it.each([
+    { name: "one Sou3 and one Sou8", removedTileIds: [0, 1] },
+    { name: "a duplicate ID", removedTileIds: [0, 0] },
+    { name: "an ID outside the deal", removedTileIds: [0, 144] },
+  ])("rejects seed 2271560481 with $name", ({ removedTileIds: ids }) => {
+    expect(
+      restoreSessionSnapshot({
+        version: gameUrlStateVersion,
+        seed: 2271560481,
+        removedTileIds: ids,
+      })
+    ).toBeNull();
+  });
+
   it("rejects a removed set that cannot be partitioned into pairs", () => {
     const seed = 0x13572468;
     const [unpairedTileId] = removedTileIds(seed, 1);
