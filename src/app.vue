@@ -622,7 +622,7 @@ function createTileParseResult(tileMesh: TileMeshSpec): ParseResult {
 function syncPolyMeshMetadata(
   handle: PolyMeshHandle,
   tileMesh: TileMeshSpec,
-  meshSignature = tileMeshSignature(tileMesh)
+  meshSignature: string
 ): void {
   // Only write attributes that actually changed. Positions never change between
   // games, so on a New Game reset almost everything here is identical (facename,
