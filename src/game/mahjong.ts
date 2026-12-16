@@ -232,31 +232,28 @@ export function createPairBag(
   return shuffle(pairs, random);
 }
 
+const removalAttempts = 400;
+
 export function createSolvableRemovalPairs(
   cells: TileBounds[],
-  attempts = 400,
   random: RandomSource = Math.random
 ): Array<[number, number]> {
-  const expectedPairs = cells.length / 2;
   const allIds = cells.map((cell) => cell.id);
 
-  for (let attempt = 0; attempt < attempts; attempt += 1) {
+  for (let attempt = 0; attempt < removalAttempts; attempt += 1) {
     const remaining = new Set<number>(allIds);
     const sequence: Array<[number, number]> = [];
-    let failed = false;
 
     while (remaining.size > 0) {
       const active = cells.filter((cell) => remaining.has(cell.id));
       const free = shuffle(getFreeTileIds(active), random);
       if (free.length < 2) {
-        failed = true;
         break;
       }
 
       const first = free[0];
       const second = free[1 + Math.floor(random() * (free.length - 1))];
       if (first === undefined || second === undefined) {
-        failed = true;
         break;
       }
 
@@ -265,7 +262,7 @@ export function createSolvableRemovalPairs(
       sequence.push([first, second]);
     }
 
-    if (!failed && sequence.length === expectedPairs) {
+    if (remaining.size === 0) {
       return sequence;
     }
   }
@@ -282,7 +279,7 @@ export type GameDeal = {
 };
 
 export function createGameDeal(random: RandomSource = Math.random): GameDeal {
-  const removalPairs = createSolvableRemovalPairs(turtleCells, 400, random);
+  const removalPairs = createSolvableRemovalPairs(turtleCells, random);
   const codePairs = createPairBag(random);
   if (removalPairs.length !== codePairs.length) {
     throw new Error(
@@ -307,20 +304,7 @@ export function createGameDeal(random: RandomSource = Math.random): GameDeal {
       throw new Error(`Missing generated tile code for cell ${cell.id}.`);
     }
 
-    return {
-      id: cell.id,
-      code,
-      x: cell.x,
-      y: cell.y,
-      z: cell.z,
-      x2: cell.x2,
-      y2: cell.y2,
-      gridX: cell.gridX,
-      gridY: cell.gridY,
-      gridX2: cell.gridX2,
-      gridY2: cell.gridY2,
-      removed: false,
-    };
+    return { ...cell, code, removed: false };
   });
 
   return { tiles, removalOrder: removalPairs };
