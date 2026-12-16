@@ -865,9 +865,9 @@ function preloadTileImages(): Promise<void> {
 // straight up the screen, whatever the camera angle is.
 function measureAxisVector(
   el: HTMLElement,
-  axis: "X" | "Y",
-  test: number
+  axis: "X" | "Y"
 ): { dx: number; dy: number } {
+  const test = 200;
   // Measure from a clean baseline: the element may already carry a transform
   // (e.g. the off-screen sweep-out), which would poison the delta. Restore both
   // transform and transition afterwards so the caller's state is untouched.
@@ -951,8 +951,8 @@ function runClearOut(onDone: () => void): void {
   playClearSound();
 
   const sample = meshes[0];
-  const vX = measureAxisVector(sample, "X", 200);
-  const vY = measureAxisVector(sample, "Y", 200);
+  const vX = measureAxisVector(sample, "X");
+  const vY = measureAxisVector(sample, "Y");
   const det = vX.dx * vY.dy - vY.dx * vX.dy;
   const height = sceneRoot.value?.clientHeight || window.innerHeight;
   const screenY = height * 1.4;
@@ -1077,8 +1077,8 @@ function runAssembleIntro(): void {
   // Calibrate the straight-up-the-screen direction, then start every tile
   // safely above the viewport, whatever the camera angle/units are.
   const sample = plans[0].el;
-  const vX = measureAxisVector(sample, "X", 200);
-  const vY = measureAxisVector(sample, "Y", 200);
+  const vX = measureAxisVector(sample, "X");
+  const vY = measureAxisVector(sample, "Y");
   // Solve a·vX + b·vY = (0, -1): the local X/Y translate that moves a tile
   // straight UP the screen by 1px. No Z — a large translateZ breaks the symbol
   // paint under perspective and barely moves center tiles. (upX, upY) is that
