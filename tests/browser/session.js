@@ -2,6 +2,7 @@
 async (page) => {
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("about:blank");
   await page.goto("http://127.0.0.1:4177/#BNKWQHM");
   await page.locator(".polycss-mesh").first().waitFor({ state: "attached" });
   await page.getByText("Top Down", { exact: true }).click();
