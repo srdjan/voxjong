@@ -4,7 +4,6 @@ import { turtleCells, type GameTile, type TileCode } from "../game/mahjong";
 import {
   computeTileGridDimensions,
   createTileMeshSpecs,
-  createTilePolygons,
   tilePalettes,
   type TileFaceName,
   type TileTextureMap,
@@ -473,15 +472,5 @@ describe("PolyCSS tile rendering", () => {
     expect(polygonForFace(mesh?.polygons ?? [], "top").color).toBe("#1e1e1e");
     expect(polygonForFace(mesh?.polygons ?? [], "front").color).toBe("#2a2a2a");
     expect(polygonForFace(mesh?.polygons ?? [], "right").color).toBe("#2a2a2a");
-  });
-
-  it("can flatten tile mesh specs into a scene polygon list", () => {
-    expect(
-      createTilePolygons(
-        [tile(1, "Man1"), tile(2, "Man2")],
-        new Set([1]),
-        textures
-      )
-    ).toHaveLength(10);
   });
 });

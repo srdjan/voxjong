@@ -397,21 +397,3 @@ export function createTileMeshSpecs(
     };
   });
 }
-
-export function createTilePolygons(
-  tiles: ReadonlyArray<GameTile>,
-  freeTileIds: ReadonlySet<number>,
-  tileTextures: TileTextureMap,
-  palette: TilePalette = tilePalettes.light,
-  dimensions: TileGridDimensions = computeTileGridDimensions(tiles),
-  activeTiles: ReadonlyArray<GameTile> = tiles.filter((tile) => !tile.removed)
-): Polygon[] {
-  return createTileMeshSpecs(
-    tiles,
-    freeTileIds,
-    tileTextures,
-    palette,
-    dimensions,
-    activeTiles
-  ).flatMap((tile) => tile.polygons);
-}
