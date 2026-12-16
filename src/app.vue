@@ -161,7 +161,6 @@ const {
   activeTiles,
   remainingTiles,
   isWon,
-  selectedTile,
   timerLabel,
   clockRunning,
   freeTileIds,
@@ -170,9 +169,8 @@ const {
   canUndo,
   canRedo,
   gameUrlState,
-  clearHintState,
   clearSelectionAndHintState,
-  removePair,
+  selectTile,
   undoMove,
   redoMove: redoGameMove,
   showHint: showGameHint,
@@ -342,35 +340,21 @@ function showHint(): void {
   }
 }
 
-function selectTile(tile: GameTile): void {
+function clickTile(tile: GameTile): void {
   if (isAssembling.value) {
     return;
   }
-  const selectedId = selectedTileId.value;
-
-  if (hintedTileIds.value.length > 0) {
-    clearHintState();
+  switch (selectTile(tile.id)) {
+    case "matched":
+      playMatchSound();
+      break;
+    case "selected":
+    case "deselected":
+      playSelectSound();
+      break;
+    case "ignored":
+      break;
   }
-
-  if (selectedId === tile.id) {
-    selectedTileId.value = null;
-    playSelectSound();
-    return;
-  }
-
-  const clickedIsFree = freeTileIds.value.has(tile.id);
-  if (!clickedIsFree) {
-    return;
-  }
-
-  const previousTile = selectedTile.value;
-  if (previousTile && removePair(previousTile.id, tile.id)) {
-    playMatchSound();
-    return;
-  }
-
-  selectedTileId.value = tile.id;
-  playSelectSound();
 }
 
 function onScenePointerDown(event: PointerEvent): void {
@@ -426,7 +410,7 @@ function onScenePointerUp(event: PointerEvent): void {
     clearSelectionAndHintState();
     return;
   }
-  selectTile(tile);
+  clickTile(tile);
 }
 
 function onScenePointerCancel(): void {

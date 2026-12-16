@@ -18,6 +18,8 @@ import {
   type GameUrlState,
 } from "../game/urlState";
 
+export type SelectOutcome = "ignored" | "deselected" | "selected" | "matched";
+
 function pad(value: number): string {
   return String(value).padStart(2, "0");
 }
@@ -50,11 +52,6 @@ export function useMahjongSession(initialState: GameUrlState | null) {
   );
   const remainingTiles = computed(() => activeTiles.value.length);
   const isWon = computed(() => remainingTiles.value === 0);
-  const selectedTile = computed(() =>
-    selectedTileId.value === null
-      ? null
-      : activeTiles.value.find((tile) => tile.id === selectedTileId.value) ?? null
-  );
   const timerLabel = computed(() => formatElapsed(elapsedSeconds.value));
   const freeTileIds = computed(() => {
     return new Set<number>(getFreeTileIds(activeTiles.value));
@@ -150,6 +147,27 @@ export function useMahjongSession(initialState: GameUrlState | null) {
     return true;
   }
 
+  // A click on the selected tile deselects it. A click on a free tile pairs it
+  // with the selected tile when the pair matches, and selects it otherwise.
+  function selectTile(tileId: number): SelectOutcome {
+    if (hintedTileIds.value.length > 0) {
+      clearHintState();
+    }
+    if (selectedTileId.value === tileId) {
+      selectedTileId.value = null;
+      return "deselected";
+    }
+    if (!freeTileIds.value.has(tileId)) {
+      return "ignored";
+    }
+    const previousId = selectedTileId.value;
+    if (previousId !== null && removePair(previousId, tileId)) {
+      return "matched";
+    }
+    selectedTileId.value = tileId;
+    return "selected";
+  }
+
   function undoMove(): boolean {
     const move = undoStack.value.pop();
     if (!move) {
@@ -225,7 +243,6 @@ export function useMahjongSession(initialState: GameUrlState | null) {
     activeTiles,
     remainingTiles,
     isWon,
-    selectedTile,
     timerLabel,
     clockRunning,
     freeTileIds,
@@ -236,7 +253,7 @@ export function useMahjongSession(initialState: GameUrlState | null) {
     gameUrlState,
     clearHintState,
     clearSelectionAndHintState,
-    removePair,
+    selectTile,
     undoMove,
     redoMove,
     showHint,
