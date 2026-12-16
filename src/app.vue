@@ -14,7 +14,7 @@ import { logoUrl, tileTextureSets } from "./assets/voxjongAssets";
 import { useMahjongSession } from "./composables/useMahjongSession";
 import { clearSoundDurationMs, useSound } from "./composables/useSound";
 import { useVoxjongView } from "./composables/useVoxjongView";
-import { turtleCells, type GameTile } from "./game/mahjong";
+import { overlapGridRect, turtleCells, type GameTile } from "./game/mahjong";
 import { parseGameUrlHash, writeGameUrlState } from "./game/urlState";
 import {
   computeTileGridDimensions,
@@ -1018,19 +1018,13 @@ function runAssembleIntro(): void {
   // it may only touch down after every one of those has landed. Tiles with no
   // one beneath them are free to rain in whenever, at varied fall speeds — so
   // it never looks lock-step.
-  const overlaps = (a: GameTile, b: GameTile) =>
-    a.gridX < b.gridX2 &&
-    a.gridX2 > b.gridX &&
-    a.gridY < b.gridY2 &&
-    a.gridY2 > b.gridY;
-
   const maxFallTime = introTileDuration + introTileDurationJitter;
   const landingTime = new Map<number, number>();
   for (const tile of [...activeTilesList].sort((a, b) => a.z - b.z)) {
     let earliest = maxFallTime; // can't land before it has finished falling
     let supported = false;
     for (const other of activeTilesList) {
-      if (other.z !== tile.z - 1 || !overlaps(tile, other)) {
+      if (other.z !== tile.z - 1 || !overlapGridRect(tile, other)) {
         continue;
       }
       supported = true;
