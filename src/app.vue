@@ -510,24 +510,8 @@ function selectTile(tile: GameTile, mesh: HTMLElement | null): void {
     return;
   }
 
-  if (selectedId === null) {
-    selectedTileId.value = tile.id;
-    setSelectedTileVisual(tile, mesh);
-    playSelectSound();
-    scheduleTileVisualRefresh();
-    return;
-  }
-
-  const selectedTile = tiles.value.find((entry) => entry.id === selectedId);
-  if (!selectedTile || selectedTile.removed) {
-    selectedTileId.value = tile.id;
-    setSelectedTileVisual(tile, mesh);
-    playSelectSound();
-    scheduleTileVisualRefresh();
-    return;
-  }
-
-  if (removePair(selectedTile.id, tile.id)) {
+  const previousTile = selectedTile.value;
+  if (previousTile && removePair(previousTile.id, tile.id)) {
     clearSelectedTileVisual();
     clearHintTileVisual();
     playMatchSound();
