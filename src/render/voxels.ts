@@ -97,14 +97,13 @@ function faceData(
   textureSet: TilePalette["textureSet"],
   textureSource: string,
   faceVisible: boolean,
-  faceKey: string,
   span?: Interval
 ): TilePolygonData {
   return {
     tileId: tile.id,
     tileCode: tile.code,
     faceName,
-    faceKey,
+    faceKey: intervalKey(faceName, span),
     faceVisible,
     selectable,
     blocked: !selectable,
@@ -335,7 +334,6 @@ export function createTileMeshSpecs(
                 palette.textureSet,
                 texture,
                 true,
-                intervalKey(faceName, span),
                 span
               ),
             }
@@ -364,7 +362,6 @@ export function createTileMeshSpecs(
                 palette.textureSet,
                 texture,
                 false,
-                intervalKey(faceName, range),
                 range
               ),
             }
@@ -382,8 +379,7 @@ export function createTileMeshSpecs(
           selectable,
           palette.textureSet,
           texture,
-          true,
-          intervalKey("top")
+          true
         ),
       })
     );
