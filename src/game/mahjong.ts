@@ -423,12 +423,7 @@ export function tilePairGroup(code: string): string {
 }
 
 export function canPair(left: string, right: string): boolean {
-  if (left === right) {
-    return true;
-  }
-  return (
-    (isFlower(left) && isFlower(right)) || (isSeason(left) && isSeason(right))
-  );
+  return tilePairGroup(left) === tilePairGroup(right);
 }
 
 export function getAvailablePairs(tiles: ReadonlyArray<GameTile>): TilePair[] {
