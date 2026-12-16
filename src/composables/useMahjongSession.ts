@@ -115,15 +115,14 @@ export function useMahjongSession(initialState: GameUrlState | null) {
     clearSelectionAndHintState();
   }
 
-  function setMoveRemoved(move: MoveRecord, removed: boolean): boolean {
+  function setMoveRemoved(move: MoveRecord, removed: boolean): void {
     const first = tiles.value.find((tile) => tile.id === move.firstId);
     const second = tiles.value.find((tile) => tile.id === move.secondId);
     if (!first || !second) {
-      return false;
+      return;
     }
     first.removed = removed;
     second.removed = removed;
-    return true;
   }
 
   function recordRemovedPair(firstId: number, secondId: number): void {
@@ -156,10 +155,7 @@ export function useMahjongSession(initialState: GameUrlState | null) {
     if (!move) {
       return false;
     }
-    if (!setMoveRemoved(move, false)) {
-      undoStack.value.push(move);
-      return false;
-    }
+    setMoveRemoved(move, false);
     redoStack.value.push(move);
     clearSelectionAndHintState();
     return true;
@@ -170,10 +166,7 @@ export function useMahjongSession(initialState: GameUrlState | null) {
     if (!move) {
       return false;
     }
-    if (!setMoveRemoved(move, true)) {
-      redoStack.value.push(move);
-      return false;
-    }
+    setMoveRemoved(move, true);
     undoStack.value.push(move);
     clearSelectionAndHintState();
     return true;
@@ -181,7 +174,7 @@ export function useMahjongSession(initialState: GameUrlState | null) {
 
   function showHint(): boolean {
     const pairs = availablePairs.value;
-    if (remainingTiles.value <= 0 || pairs.length === 0) {
+    if (pairs.length === 0) {
       clearHintState();
       return false;
     }

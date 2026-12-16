@@ -1,4 +1,9 @@
-import { canPair, createGameDeal, type GameDeal, type GameTile } from "./mahjong";
+import {
+  createGameDeal,
+  tilePairGroup,
+  type GameDeal,
+  type GameTile,
+} from "./mahjong";
 import { createSeededRandom } from "./random";
 import { gameUrlStateVersion, type GameUrlState } from "./urlState";
 
@@ -19,21 +24,14 @@ function createVersionedDeal(
 }
 
 function canPartitionIntoPairs(tiles: GameTile[]): boolean {
-  const unpaired = [...tiles];
-  while (unpaired.length > 0) {
-    const first = unpaired.pop();
-    if (!first) {
-      return false;
-    }
-    const matchIndex = unpaired.findIndex((tile) =>
-      canPair(first.code, tile.code)
-    );
-    if (matchIndex < 0) {
-      return false;
-    }
-    unpaired.splice(matchIndex, 1);
+  // canPair matches tiles of one pair group, so the tiles pair up exactly when
+  // every group count is even.
+  const counts = new Map<string, number>();
+  for (const tile of tiles) {
+    const group = tilePairGroup(tile.code);
+    counts.set(group, (counts.get(group) ?? 0) + 1);
   }
-  return true;
+  return [...counts.values()].every((count) => count % 2 === 0);
 }
 
 export function createFreshSessionSnapshot(
