@@ -86,7 +86,6 @@ const pointerStart = ref<{
   mesh: HTMLElement | null;
 } | null>(null);
 const sceneRoot = ref<HTMLElement | null>(null);
-const sceneVersion = ref(0);
 let selectedTileEls: HTMLElement[] = [];
 let hintedTileEls: HTMLElement[] = [];
 let refreshRafId: number | null = null;
@@ -253,7 +252,6 @@ function undoMove(): void {
   }
   clearSelectedTileVisual();
   clearHintTileVisual();
-  sceneVersion.value += 1;
   scheduleTileVisualRefresh();
 }
 
@@ -264,7 +262,6 @@ function redoMove(): void {
   playMatchSound();
   clearSelectedTileVisual();
   clearHintTileVisual();
-  sceneVersion.value += 1;
   scheduleTileVisualRefresh();
 }
 
@@ -515,7 +512,6 @@ function selectTile(tile: GameTile, mesh: HTMLElement | null): void {
     clearSelectedTileVisual();
     clearHintTileVisual();
     playMatchSound();
-    sceneVersion.value += 1;
     scheduleTileVisualRefresh();
     return;
   }
@@ -1247,8 +1243,6 @@ function newGame(): void {
   // Sweep the CURRENT (textured) board off-screen, then reset + drop the new
   // one in once the tiles are gone. Resetting is deferred to onDone so the
   // sweep animates the old board, not a blank not-yet-textured one.
-  // resetGame() replaces the tiles array, which already triggers the mesh
-  // re-sync — bumping sceneVersion too would run that heavy sync a second time.
   runClearOut(() => {
     if (generation !== introGeneration) {
       return;
@@ -1321,15 +1315,6 @@ watch(
   tileMeshes,
   (nextTileMeshes) => {
     syncPolyTileMeshes(nextTileMeshes);
-    scheduleTileVisualRefresh();
-  },
-  { flush: "post" }
-);
-
-watch(
-  sceneVersion,
-  () => {
-    syncPolyTileMeshes();
     scheduleTileVisualRefresh();
   },
   { flush: "post" }
