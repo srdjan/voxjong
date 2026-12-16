@@ -1108,12 +1108,15 @@ function runAssembleIntro(): void {
   } else if (Math.abs(vY.dy) > 1e-6) {
     upY = -1 / vY.dy;
   }
-  // Park every tile fully off-screen along the calibrated up-direction;
-  // anime.js owns the transform from here.
+  // New Game's clear-out deliberately leaves a transform behind. Clear every
+  // tile first, then measure them all, then park them all: separate passes
+  // keep style writes from forcing a fresh layout for each tile measured.
   for (const plan of plans) {
-    // New Game's clear-out deliberately leaves a transform behind. Measure the
-    // whole rendered tile at rest so even its lowest side face starts hidden.
     plan.el.style.transform = "";
+  }
+  // Measure the whole rendered tile at rest so even its lowest side face
+  // starts hidden.
+  for (const plan of plans) {
     const renderedFaces = Array.from(
       plan.el.querySelectorAll<HTMLElement>("[data-facename]")
     );
@@ -1126,6 +1129,10 @@ function runAssembleIntro(): void {
       restingBottom + introViewportEntryGap
     );
     plan.startOffset = viewportEntryOffset + introOffscreenStartDistance;
+  }
+  // Park every tile fully off-screen along the calibrated up-direction;
+  // anime.js owns the transform from here.
+  for (const plan of plans) {
     plan.el.style.willChange = "transform";
     utils.set(plan.el, {
       translateX: upX * plan.startOffset,
