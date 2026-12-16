@@ -2,6 +2,8 @@ import type { RandomSource } from "./mahjong";
 
 const uint32Range = 0x1_0000_0000;
 
+// Mulberry32. Shared links rebuild their deal from this exact sequence, so it
+// must not change.
 export function createSeededRandom(seed: number): RandomSource {
   let state = seed >>> 0;
 

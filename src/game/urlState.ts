@@ -41,6 +41,8 @@ function decodeBase64Url(value: string): Uint8Array {
   return Uint8Array.from(binary, (character) => character.charCodeAt(0));
 }
 
+// Version 1 layout: byte 0 = (version << 2) | progress mode, bytes 1 to 4 =
+// the seed in little-endian order, then the progress payload for that mode.
 function decodeSeed(bytes: Uint8Array): number {
   return (
     (bytes[1] ?? 0) +
