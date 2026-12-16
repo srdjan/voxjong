@@ -239,12 +239,15 @@ function exposedSideSpans(
   return spans;
 }
 
+function gridOrigin(dimensions: TileGridDimensions): [number, number] {
+  return [dimensions.rows / 2 + 1, dimensions.cols / 2 + 1];
+}
+
 function tilePolyBounds(
   tile: GameTile,
   dimensions: TileGridDimensions
 ): { min: [number, number, number]; max: [number, number, number] } {
-  const xOrigin = dimensions.rows / 2 + 1;
-  const yOrigin = dimensions.cols / 2 + 1;
+  const [xOrigin, yOrigin] = gridOrigin(dimensions);
   const z = tile.z * tileHeight;
   return {
     min: [
@@ -285,8 +288,7 @@ function sideSpanBounds(
 ): ReturnType<typeof tilePolyBounds> {
   const min = [...bounds.min] as [number, number, number];
   const max = [...bounds.max] as [number, number, number];
-  const xOrigin = dimensions.rows / 2 + 1;
-  const yOrigin = dimensions.cols / 2 + 1;
+  const [xOrigin, yOrigin] = gridOrigin(dimensions);
 
   if (faceName === "left" || faceName === "right") {
     min[1] = (span.start - yOrigin) * gridUnitWorldScale;
@@ -317,28 +319,36 @@ export function createTileMeshSpecs(
     const bounds = tilePolyBounds(tile, dimensions);
     const polygons: Polygon[] = [];
 
+    const pushSide = (
+      faceName: TileFaceName,
+      span: Interval,
+      visible: boolean
+    ) => {
+      polygons.push(
+        ...polygonsForFace(
+          sideSpanBounds(bounds, faceName, span, dimensions),
+          faceName,
+          colors.side,
+          {
+            data: faceData(
+              tile,
+              faceName,
+              selectable,
+              palette.textureSet,
+              texture,
+              visible,
+              span
+            ),
+          }
+        )
+      );
+    };
+
     for (const faceName of sideFaceNames) {
       const range = sideSpanRange(tile, faceName);
       const exposed = exposedSideSpans(tile, faceName, activeTiles);
       for (const span of exposed) {
-        polygons.push(
-          ...polygonsForFace(
-            sideSpanBounds(bounds, faceName, span, dimensions),
-            faceName,
-            colors.side,
-            {
-              data: faceData(
-                tile,
-                faceName,
-                selectable,
-                palette.textureSet,
-                texture,
-                true,
-                span
-              ),
-            }
-          )
-        );
+        pushSide(faceName, span, true);
       }
       // Also emit the tile's full-span wall as a HIDDEN face whenever the side
       // isn't already fully exposed. It stays hidden at rest (occluded), but the
@@ -349,24 +359,7 @@ export function createTileMeshSpecs(
         exposed[0].start === range.start &&
         exposed[0].end === range.end;
       if (!fullyExposed) {
-        polygons.push(
-          ...polygonsForFace(
-            sideSpanBounds(bounds, faceName, range, dimensions),
-            faceName,
-            colors.side,
-            {
-              data: faceData(
-                tile,
-                faceName,
-                selectable,
-                palette.textureSet,
-                texture,
-                false,
-                range
-              ),
-            }
-          )
-        );
+        pushSide(faceName, range, false);
       }
     }
 
