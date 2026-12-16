@@ -34,9 +34,6 @@ export function useMahjongSession(initialState: GameUrlState | null) {
     createFreshSessionSnapshot(createGameSeed());
   const dealSeed = ref(initialSnapshot.seed);
   const tiles = ref<GameTile[]>(initialSnapshot.deal.tiles);
-  const removalOrder = ref<Array<[number, number]>>(
-    initialSnapshot.deal.removalOrder
-  );
   const selectedTileId = ref<number | null>(null);
   const elapsedSeconds = ref(0);
   const hintedTileIds = ref<number[]>([]);
@@ -56,9 +53,7 @@ export function useMahjongSession(initialState: GameUrlState | null) {
   const selectedTile = computed(() =>
     selectedTileId.value === null
       ? null
-      : activeTiles.value.find(
-          (tile) => tile.id === selectedTileId.value && !tile.removed
-        ) ?? null
+      : activeTiles.value.find((tile) => tile.id === selectedTileId.value) ?? null
   );
   const timerLabel = computed(() => formatElapsed(elapsedSeconds.value));
   const freeTileIds = computed(() => {
@@ -113,7 +108,6 @@ export function useMahjongSession(initialState: GameUrlState | null) {
   function applySnapshot(snapshot: MahjongSessionSnapshot): void {
     dealSeed.value = snapshot.seed;
     tiles.value = snapshot.deal.tiles;
-    removalOrder.value = snapshot.deal.removalOrder;
     undoStack.value = [];
     redoStack.value = [];
     elapsedSeconds.value = 0;
