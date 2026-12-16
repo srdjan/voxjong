@@ -284,19 +284,6 @@ function resolveTileFromMesh(mesh: HTMLElement | null): GameTile | null {
   return activeTiles.value.find((entry) => entry.id === tileId) ?? null;
 }
 
-function resolveTileFromTarget(target: EventTarget | null): GameTile | null {
-  return resolveTileFromMesh(resolveMeshElement(target));
-}
-
-function resolveTileFromPoint(
-  clientX: number,
-  clientY: number
-): GameTile | null {
-  const doc = sceneRoot.value?.ownerDocument ?? document;
-  const target = doc.elementFromPoint(clientX, clientY);
-  return resolveTileFromTarget(target);
-}
-
 function resolveMeshFromPoint(
   clientX: number,
   clientY: number
@@ -489,13 +476,11 @@ function selectTile(tile: GameTile, mesh: HTMLElement | null): void {
     selectedTileId.value = null;
     clearSelectedTileVisual();
     playSelectSound();
-    scheduleTileVisualRefresh();
     return;
   }
 
   const clickedIsFree = freeTileIds.value.has(tile.id);
   if (!clickedIsFree) {
-    scheduleTileVisualRefresh();
     return;
   }
 
@@ -504,14 +489,12 @@ function selectTile(tile: GameTile, mesh: HTMLElement | null): void {
     clearSelectedTileVisual();
     clearHintTileVisual();
     playMatchSound();
-    scheduleTileVisualRefresh();
     return;
   }
 
   selectedTileId.value = tile.id;
   setSelectedTileVisual(tile, mesh);
   playSelectSound();
-  scheduleTileVisualRefresh();
 }
 
 function onScenePointerDown(event: PointerEvent): void {
@@ -563,15 +546,14 @@ function onScenePointerUp(event: PointerEvent): void {
     start.tileId !== null
       ? activeTiles.value.find((entry) => entry.id === start.tileId) ?? null
       : null;
-  const pointTile = resolveTileFromPoint(event.clientX, event.clientY);
-  const tile = pointTile ?? startTile;
+  const pointMesh = resolveMeshFromPoint(event.clientX, event.clientY);
+  const tile = resolveTileFromMesh(pointMesh) ?? startTile;
   if (!tile) {
     clearSelectionAndHintState();
     scheduleTileVisualRefresh();
     return;
   }
-  const mesh = start.mesh ?? resolveMeshFromPoint(event.clientX, event.clientY);
-  selectTile(tile, mesh);
+  selectTile(tile, start.mesh ?? pointMesh);
   scheduleTileVisualRefresh();
 }
 
@@ -644,7 +626,8 @@ function syncPolyMeshMetadata(
     setData(face, "textureSet", data.textureSet);
     setData(face, "textureSource", data.textureSource);
     setData(face, "textureSourcePath", data.textureSourcePath);
-    if (data.spanStart !== undefined && data.spanEnd !== undefined) {
+    const hasSpan = data.spanStart !== undefined && data.spanEnd !== undefined;
+    if (hasSpan) {
       setData(face, "spanStart", String(data.spanStart));
       setData(face, "spanEnd", String(data.spanEnd));
     } else {
@@ -656,8 +639,7 @@ function syncPolyMeshMetadata(
     // whole boxes, while the partial-span duplicates stay hidden.
     const isFullSpanSide =
       data.faceName !== "top" &&
-      data.spanStart !== undefined &&
-      data.spanEnd !== undefined &&
+      hasSpan &&
       (data.faceName === "left" || data.faceName === "right"
         ? data.spanStart === data.gridY && data.spanEnd === data.gridY2
         : data.spanStart === data.gridX && data.spanEnd === data.gridX2);
