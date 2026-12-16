@@ -24,7 +24,6 @@ import {
   type TilePolygonData,
 } from "./render/voxels";
 import {
-  defaultTileArtTransform,
   parseCssTransform2dBasis,
   selectTileTopArtReferenceBasis,
   tileArtTransformForBasis,
@@ -438,7 +437,7 @@ function syncPolyMeshMetadata(
   // games, so on a New Game reset almost everything here is identical (facename,
   // occlusion, spans, selectability) — only the tile codes/textures differ.
   // Guarding the writes keeps the reset from stalling the main thread (and
-  // avoids needless MutationObserver churn on data-texture-source / style).
+  // avoids needless MutationObserver churn on data-texture-source).
   const setData = (el: HTMLElement, key: string, value: string) => {
     if (el.dataset[key] !== value) {
       el.dataset[key] = value;
@@ -501,18 +500,6 @@ function syncPolyMeshMetadata(
         : data.spanStart === data.gridX && data.spanEnd === data.gridX2);
     setClass(face, "is-full-span", isFullSpanSide);
     setClass(face, "is-face-hidden", !data.faceVisible);
-    const url =
-      data.faceName === "top" ? `url("${data.textureSource}")` : "none";
-    if (face.style.getPropertyValue("--tile-texture-url") !== url) {
-      face.style.setProperty("--tile-texture-url", url);
-    }
-    const artTransform =
-      data.faceName === "top" ? defaultTileArtTransform : "none";
-    if (
-      face.style.getPropertyValue("--tile-art-transform") !== artTransform
-    ) {
-      face.style.setProperty("--tile-art-transform", artTransform);
-    }
   }
 }
 
@@ -1010,7 +997,7 @@ function mountPolyScene(): void {
   });
   syncPolyTileMeshes(tileMeshes.value);
   syncPolyCamera();
-  scheduleDirectTileTopArtStylesSync();
+  syncDirectTileTopArtStyles();
 }
 
 function unlockAudioOnFirstGesture(): void {
@@ -1034,7 +1021,6 @@ onMounted(() => {
   requestAnimationFrame(() => {
     clampCurrentView();
     mountPolyScene();
-    syncDirectTileTopArtStyles();
     // Warm decoded tile images in parallel. The off-screen fall gives them time
     // to become ready without leaving the board blank while every image waits.
     void preloadTileImages();
@@ -1135,7 +1121,8 @@ watch(
   tileMeshes,
   (nextTileMeshes) => {
     syncPolyTileMeshes(nextTileMeshes);
-    scheduleDirectTileTopArtStylesSync();
+    // The only writer of the top-face texture and art-transform variables.
+    syncDirectTileTopArtStyles();
   },
   { flush: "post" }
 );
