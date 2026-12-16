@@ -59,10 +59,6 @@ export function useVoxjongView() {
     return clamp(value, rotXMin, rotXMax);
   }
 
-  function clampRotY(value: number): number {
-    return value;
-  }
-
   function setZoom(value: number): void {
     zoom.value = Math.round(clampZoom(value) * 1000) / 1000;
   }
@@ -134,14 +130,14 @@ export function useVoxjongView() {
     viewMode.value = mode;
     const preset = mode === "topdown" ? topDownView : isometricView;
     rotX.value = clampRotX(preset.rotX);
-    rotY.value = clampRotY(preset.rotY);
+    rotY.value = preset.rotY;
   }
 
   function rotateByDragDelta(deltaX: number, deltaY: number): void {
     if (deltaX === 0 && deltaY === 0) {
       return;
     }
-    rotY.value = clampRotY(rotY.value - deltaX * rotateSpeed);
+    rotY.value -= deltaX * rotateSpeed;
     rotX.value = clampRotX(rotX.value - deltaY * rotateSpeed);
   }
 
@@ -184,7 +180,6 @@ export function useVoxjongView() {
 
   function clampCurrentView(): void {
     rotX.value = clampRotX(rotX.value);
-    rotY.value = clampRotY(rotY.value);
   }
 
   onMounted(() => {
