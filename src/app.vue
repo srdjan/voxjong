@@ -857,7 +857,6 @@ function measureAxisVector(
 
 type IntroPlan = {
   el: HTMLElement;
-  startOffset: number; // px along the fall axis, off-screen above rest
   fallDelay: number; // ms before this tile starts falling
   fallTime: number; // ms of the accelerating fall
 };
@@ -887,12 +886,17 @@ function stopClearOut(): void {
   introClearMeshes = [];
 }
 
+function prefersReducedMotion(): boolean {
+  return (
+    window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false
+  );
+}
+
 // New Game exit: fling the current tiles below the screen (kept
 // mounted) before the fresh board drops in. Uses the same screen-space
 // calibration so the sweep direction is correct at any camera angle.
 function runClearOut(onDone: () => void): void {
-  const reduceMotion =
-    window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
+  const reduceMotion = prefersReducedMotion();
 
   const meshes: HTMLElement[] = [];
   for (const tile of tiles.value) {
@@ -971,8 +975,7 @@ function runClearOut(onDone: () => void): void {
 function runAssembleIntro(): void {
   stopAssembleIntro();
   clockRunning.value = false; // don't count the intro; starts when it settles
-  const reduceMotion =
-    window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
+  const reduceMotion = prefersReducedMotion();
 
   const activeTilesList = tiles.value.filter((tile) => !tile.removed);
   if (activeTilesList.length === 0 || reduceMotion) {
@@ -995,10 +998,10 @@ function runAssembleIntro(): void {
         continue;
       }
       supported = true;
-      const settled =
+      const supportLanding =
         (landingTime.get(other.id) ?? 0) + introSupportLandingGap;
-      if (settled > earliest) {
-        earliest = settled;
+      if (supportLanding > earliest) {
+        earliest = supportLanding;
       }
     }
     const spread = supported ? introTileExtraSpread : introBaseSpread;
@@ -1015,7 +1018,6 @@ function runAssembleIntro(): void {
     const land = landingTime.get(tile.id) ?? maxFallTime;
     plans.push({
       el: handle.element,
-      startOffset: 0,
       fallDelay: Math.max(0, land - fallTime),
       fallTime,
     });
@@ -1061,7 +1063,7 @@ function runAssembleIntro(): void {
   }
   // Measure the whole rendered tile at rest so even its lowest side face
   // starts hidden.
-  for (const plan of plans) {
+  const startOffsets = plans.map((plan) => {
     const renderedFaces = Array.from(
       plan.el.querySelectorAll<HTMLElement>("[data-facename]")
     );
@@ -1073,17 +1075,18 @@ function runAssembleIntro(): void {
       introViewportEntryGap,
       restingBottom + introViewportEntryGap
     );
-    plan.startOffset = viewportEntryOffset + introOffscreenStartDistance;
-  }
+    // px along the fall axis, off-screen above rest
+    return viewportEntryOffset + introOffscreenStartDistance;
+  });
   // Park every tile fully off-screen along the calibrated up-direction;
   // anime.js owns the transform from here.
-  for (const plan of plans) {
+  plans.forEach((plan, i) => {
     plan.el.style.willChange = "transform";
     utils.set(plan.el, {
-      translateX: upX * plan.startOffset,
-      translateY: upY * plan.startOffset,
+      translateX: upX * startOffsets[i],
+      translateY: upY * startOffsets[i],
     });
-  }
+  });
   void document.body.offsetHeight;
 
   introPlans = plans;
