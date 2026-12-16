@@ -127,18 +127,16 @@ function faceData(
 function tileColors(
   palette: TilePalette,
   selectable: boolean
-): { top: string; side: string; bottom: string } {
+): { top: string; side: string } {
   if (selectable) {
     return {
       top: palette.top,
       side: palette.side,
-      bottom: palette.bottom,
     };
   }
   return {
     top: palette.blockedTop,
     side: palette.blockedSide,
-    bottom: palette.blockedBottom,
   };
 }
 
@@ -311,11 +309,10 @@ export function createTileMeshSpecs(
   activeTiles: ReadonlyArray<GameTile> = tiles.filter((tile) => !tile.removed)
 ): TileMeshSpec[] {
   return tiles.flatMap((tile) => {
-    const active = !tile.removed;
-    if (!active) {
+    if (tile.removed) {
       return [];
     }
-    const selectable = active && freeTileIds.has(tile.id);
+    const selectable = freeTileIds.has(tile.id);
     const colors = tileColors(palette, selectable);
     const texture = tileTextures[tile.code] ?? tileTextures.Man1;
     const bounds = tilePolyBounds(tile, dimensions);

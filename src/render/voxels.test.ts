@@ -369,7 +369,7 @@ describe("PolyCSS tile rendering", () => {
     });
   });
 
-  it("uses the supplied dark palette for top, side, and bottom polygons", () => {
+  it("uses the supplied dark palette for top and side polygons", () => {
     const [mesh] = createTileMeshSpecs(
       [tile(1, "Man1")],
       new Set([1]),
