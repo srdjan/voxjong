@@ -57,9 +57,6 @@
   --tile-hover-top: #ffe5a8;
   --tile-hover-front-back: #ecd49c;
   --tile-hover-left-right: #dfc993;
-  --tile-blocked-top: #f6ead0;
-  --tile-blocked-top-opacity: 1;
-  --tile-disabled-art-cover: var(--tile-top);
   --tile-disabled-art-cover-opacity: 0.5;
   --tile-face-outline: rgba(110, 94, 54, 0.16);
   --github-corner-bg: #ffffff;
@@ -138,9 +135,6 @@
   --tile-hover-top: #3b301f;
   --tile-hover-front-back: #2f271a;
   --tile-hover-left-right: #2d2519;
-  --tile-blocked-top: var(--tile-top);
-  --tile-blocked-top-opacity: 1;
-  --tile-disabled-art-cover: var(--tile-top);
   --tile-disabled-art-cover-opacity: 0.46;
   --tile-face-outline: rgba(235, 215, 150, 0.12);
   --github-corner-bg: #dfd2a3;
@@ -445,16 +439,16 @@
 }
 
 .scene :deep(.polycss-mesh.is-blocked [data-facename="top"]) {
-  background-color: var(--tile-blocked-top) !important;
-  color: var(--tile-blocked-top) !important;
-  opacity: var(--tile-blocked-top-opacity);
+  background-color: var(--tile-top) !important;
+  color: var(--tile-top) !important;
+  opacity: 1;
 }
 
 .scene :deep(.polycss-mesh.is-blocked [data-facename="top"])::after {
   content: "";
   position: absolute;
   inset: 0;
-  background: var(--tile-disabled-art-cover);
+  background: var(--tile-top);
   opacity: var(--tile-disabled-art-cover-opacity);
   pointer-events: none;
   z-index: 1;

@@ -11,10 +11,6 @@ export type TileTextureMap = Record<TileCode, string> & Record<string, string>;
 export type TilePalette = {
   top: string;
   side: string;
-  bottom: string;
-  blockedTop: string;
-  blockedSide: string;
-  blockedBottom: string;
   textureSet: "light" | "dark";
 };
 
@@ -22,19 +18,11 @@ export const tilePalettes = {
   light: {
     top: "#f6ead0",
     side: "#e1d2af",
-    bottom: "#dcc89f",
-    blockedTop: "#f6ead0",
-    blockedSide: "#e1d2af",
-    blockedBottom: "#dcc89f",
     textureSet: "light",
   },
   dark: {
     top: "#1e1e1e",
     side: "#2a2a2a",
-    bottom: "#181818",
-    blockedTop: "#1e1e1e",
-    blockedSide: "#2a2a2a",
-    blockedBottom: "#181818",
     textureSet: "dark",
   },
 } as const satisfies Record<string, TilePalette>;
@@ -120,22 +108,6 @@ function faceData(
       textureSet === "dark"
         ? `src/assets/dark/${tile.code}.png`
         : `src/assets/${tile.code}.png`,
-  };
-}
-
-function tileColors(
-  palette: TilePalette,
-  selectable: boolean
-): { top: string; side: string } {
-  if (selectable) {
-    return {
-      top: palette.top,
-      side: palette.side,
-    };
-  }
-  return {
-    top: palette.blockedTop,
-    side: palette.blockedSide,
   };
 }
 
@@ -314,7 +286,6 @@ export function createTileMeshSpecs(
       return [];
     }
     const selectable = freeTileIds.has(tile.id);
-    const colors = tileColors(palette, selectable);
     const texture = tileTextures[tile.code] ?? tileTextures.Man1;
     const bounds = tilePolyBounds(tile, dimensions);
     const polygons: Polygon[] = [];
@@ -328,7 +299,7 @@ export function createTileMeshSpecs(
         ...polygonsForFace(
           sideSpanBounds(bounds, faceName, span, dimensions),
           faceName,
-          colors.side,
+          palette.side,
           {
             data: faceData(
               tile,
@@ -364,8 +335,8 @@ export function createTileMeshSpecs(
     }
 
     polygons.push(
-      ...polygonsForFace(bounds, "top", colors.side, {
-        color: colors.top,
+      ...polygonsForFace(bounds, "top", palette.side, {
+        color: palette.top,
         data: faceData(
           tile,
           "top",
