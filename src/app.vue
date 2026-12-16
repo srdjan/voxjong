@@ -102,7 +102,6 @@ let tileTextureRefreshRafId: number | null = null;
 const initialGameUrlState =
   typeof window === "undefined" ? null : parseGameUrlHash(window.location.hash);
 
-const themePreference = ref<ThemeName>("light");
 const resolvedTheme = ref<ThemeName>("light");
 const isDarkTheme = computed(() => resolvedTheme.value === "dark");
 const themeToggleLabel = computed(() =>
@@ -212,7 +211,6 @@ const soundToggleLabel = computed(() =>
 );
 
 function applyThemePreference(preference: ThemeName): void {
-  themePreference.value = preference;
   resolvedTheme.value = preference;
 }
 
