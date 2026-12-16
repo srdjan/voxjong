@@ -83,12 +83,8 @@ const pointerStart = ref<{
   lastX: number;
   lastY: number;
   tileId: number | null;
-  mesh: HTMLElement | null;
 } | null>(null);
 const sceneRoot = ref<HTMLElement | null>(null);
-let selectedTileEls: HTMLElement[] = [];
-let hintedTileEls: HTMLElement[] = [];
-let refreshRafId: number | null = null;
 let polyCameraHandle: PolyPerspectiveCameraHandle | null = null;
 let polySceneHandle: PolySceneHandle | null = null;
 const polyTileMeshHandles = new Map<number, PolyMeshHandle>();
@@ -174,10 +170,10 @@ const {
   canUndo,
   canRedo,
   gameUrlState,
-  clearHintState: clearGameHintState,
-  clearSelectionAndHintState: clearGameSelectionAndHintState,
+  clearHintState,
+  clearSelectionAndHintState,
   removePair,
-  undoMove: undoGameMove,
+  undoMove,
   redoMove: redoGameMove,
   showHint: showGameHint,
   restoreGame,
@@ -238,23 +234,10 @@ function toggleTheme(): void {
   persistThemePreference(nextTheme);
 }
 
-function undoMove(): void {
-  if (!undoGameMove()) {
-    return;
-  }
-  clearSelectedTileVisual();
-  clearHintTileVisual();
-  scheduleTileVisualRefresh();
-}
-
 function redoMove(): void {
-  if (!redoGameMove()) {
-    return;
+  if (redoGameMove()) {
+    playMatchSound();
   }
-  playMatchSound();
-  clearSelectedTileVisual();
-  clearHintTileVisual();
-  scheduleTileVisualRefresh();
 }
 
 function parseTileId(value: string | undefined): number | null {
@@ -293,99 +276,16 @@ function resolveMeshFromPoint(
   return resolveMeshElement(target);
 }
 
-function findMeshForTile(tile: GameTile): HTMLElement | null {
-  const handle = polyTileMeshHandles.get(tile.id);
-  if (handle) {
-    return handle.element;
-  }
-  return (
-    sceneRoot.value?.querySelector<HTMLElement>(
-      `.polycss-mesh[data-tile-id="${tile.id}"]`
-    ) ?? null
-  );
-}
-
-function clearHintTileVisual(): void {
-  for (const mesh of hintedTileEls) {
-    mesh.classList.remove("is-hint");
-  }
-  hintedTileEls = [];
-}
-
-function clearHintState(): void {
-  clearGameHintState();
-  clearHintTileVisual();
-}
-
-function clearSelectionAndHintState(): void {
-  clearGameSelectionAndHintState();
-  clearSelectedTileVisual();
-  clearHintTileVisual();
-}
-
-function clearSelectedTileVisual(): void {
-  for (const mesh of selectedTileEls) {
-    mesh.classList.remove("is-active");
-  }
-  selectedTileEls = [];
-}
-
-function setSelectedTileVisual(
-  tile: GameTile | null,
-  preferredMesh: HTMLElement | null = null
-): void {
-  clearSelectedTileVisual();
-  const mesh = preferredMesh ?? (tile ? findMeshForTile(tile) : null);
-  if (!mesh) {
-    return;
-  }
-  mesh.classList.add("is-active");
-  selectedTileEls = [mesh];
-}
-
-function syncTileInteractivity(): void {
-  for (const handle of polyTileMeshHandles.values()) {
-    handle.element.classList.remove("is-selectable", "is-blocked", "is-removed");
-  }
-  for (const tile of tiles.value) {
-    const mesh = findMeshForTile(tile);
-    if (!mesh) {
-      continue;
-    }
-    if (tile.removed) {
-      mesh.classList.add("is-removed");
-      continue;
-    }
-    const selectable = freeTileIds.value.has(tile.id);
-    mesh.classList.add(selectable ? "is-selectable" : "is-blocked");
-  }
-}
-
-function refreshSelectionVisual(): void {
-  const tile = selectedTile.value;
-  if (!tile) {
-    clearSelectedTileVisual();
-    return;
-  }
-  setSelectedTileVisual(tile);
-}
-
-function refreshHintVisual(): void {
-  clearHintTileVisual();
-  if (hintedTileIds.value.length !== 2) {
-    return;
-  }
-  for (const id of hintedTileIds.value) {
-    const tile = activeTiles.value.find((entry) => entry.id === id);
-    if (!tile) {
-      continue;
-    }
-    const mesh = findMeshForTile(tile);
-    if (!mesh) {
-      continue;
-    }
-    mesh.classList.add("is-hint");
-    hintedTileEls.push(mesh);
+// The tile classes follow session state. Only active tiles have a mesh.
+function syncTileClasses(): void {
+  const hinted = new Set(hintedTileIds.value);
+  for (const [tileId, handle] of polyTileMeshHandles) {
+    const free = freeTileIds.value.has(tileId);
+    const classes = handle.element.classList;
+    classes.toggle("is-selectable", free);
+    classes.toggle("is-blocked", !free);
+    classes.toggle("is-active", tileId === selectedTileId.value);
+    classes.toggle("is-hint", hinted.has(tileId));
   }
 }
 
@@ -436,33 +336,13 @@ function scheduleDirectTileTopArtStylesSync(): void {
   });
 }
 
-function refreshTileVisuals(): void {
-  syncDirectTileTopArtStyles();
-  syncTileInteractivity();
-  refreshSelectionVisual();
-  refreshHintVisual();
-}
-
-function scheduleTileVisualRefresh(): void {
-  if (refreshRafId !== null) {
-    return;
-  }
-  refreshRafId = requestAnimationFrame(() => {
-    refreshRafId = null;
-    refreshTileVisuals();
-  });
-}
-
 function showHint(): void {
-  if (!showGameHint()) {
-    clearHintTileVisual();
-    return;
+  if (showGameHint()) {
+    playHintSound();
   }
-  playHintSound();
-  refreshHintVisual();
 }
 
-function selectTile(tile: GameTile, mesh: HTMLElement | null): void {
+function selectTile(tile: GameTile): void {
   if (isAssembling.value) {
     return;
   }
@@ -474,7 +354,6 @@ function selectTile(tile: GameTile, mesh: HTMLElement | null): void {
 
   if (selectedId === tile.id) {
     selectedTileId.value = null;
-    clearSelectedTileVisual();
     playSelectSound();
     return;
   }
@@ -486,14 +365,11 @@ function selectTile(tile: GameTile, mesh: HTMLElement | null): void {
 
   const previousTile = selectedTile.value;
   if (previousTile && removePair(previousTile.id, tile.id)) {
-    clearSelectedTileVisual();
-    clearHintTileVisual();
     playMatchSound();
     return;
   }
 
   selectedTileId.value = tile.id;
-  setSelectedTileVisual(tile, mesh);
   playSelectSound();
 }
 
@@ -508,7 +384,6 @@ function onScenePointerDown(event: PointerEvent): void {
     lastX: event.clientX,
     lastY: event.clientY,
     tileId: downTile?.id ?? null,
-    mesh: mesh ?? null,
   };
 }
 
@@ -538,7 +413,6 @@ function onScenePointerUp(event: PointerEvent): void {
 
   const moved = Math.hypot(event.clientX - start.x, event.clientY - start.y);
   if (moved > clickMoveTolerance) {
-    scheduleTileVisualRefresh();
     return;
   }
 
@@ -550,11 +424,9 @@ function onScenePointerUp(event: PointerEvent): void {
   const tile = resolveTileFromMesh(pointMesh) ?? startTile;
   if (!tile) {
     clearSelectionAndHintState();
-    scheduleTileVisualRefresh();
     return;
   }
-  selectTile(tile, start.mesh ?? pointMesh);
-  scheduleTileVisualRefresh();
+  selectTile(tile);
 }
 
 function onScenePointerCancel(): void {
@@ -745,6 +617,7 @@ function syncPolyTileMeshes(nextTileMeshes: TileMeshSpec[]): void {
     syncPolyMeshMetadata(handle, tileMesh, nextSignature);
     polyTileMeshHandles.set(tileMesh.tileId, handle);
   }
+  syncTileClasses();
 }
 
 function destroyPolyScene(): void {
@@ -1177,7 +1050,7 @@ onMounted(() => {
   requestAnimationFrame(() => {
     clampCurrentView();
     mountPolyScene();
-    refreshTileVisuals();
+    syncDirectTileTopArtStyles();
     // Warm decoded tile images in parallel. The off-screen fall gives them time
     // to become ready without leaving the board blank while every image waits.
     void preloadTileImages();
@@ -1192,14 +1065,8 @@ onBeforeUnmount(() => {
   window.removeEventListener("popstate", restoreGameFromHistory);
   removeGestureUnlock?.();
   destroyPolyScene();
-  clearSelectedTileVisual();
-  clearHintTileVisual();
   stopAssembleIntro();
   stopClearOut();
-  if (refreshRafId !== null) {
-    cancelAnimationFrame(refreshRafId);
-    refreshRafId = null;
-  }
   disposeSounds();
 });
 
@@ -1210,8 +1077,7 @@ function newGame(): void {
   }
   const generation = ++introGeneration; // supersede any pending intro
   clockRunning.value = false; // freeze the clock through sweep + drop-in
-  clearSelectedTileVisual();
-  clearHintTileVisual();
+  clearSelectionAndHintState();
   // Sweep the CURRENT (textured) board off-screen, then reset + drop the new
   // one in once the tiles are gone. Resetting is deferred to onDone so the
   // sweep animates the old board, not a blank not-yet-textured one.
@@ -1232,8 +1098,6 @@ function restoreGameFromHistory(): void {
   introGeneration += 1;
   stopAssembleIntro();
   stopClearOut();
-  clearSelectedTileVisual();
-  clearHintTileVisual();
 
   if (!state || !restoreGame(state)) {
     resetGame();
@@ -1250,7 +1114,7 @@ function resetBoardViewState(): void {
   tileTopArtReferenceBasis = null;
   resetGestureState();
   pointerStart.value = null;
-  scheduleTileVisualRefresh();
+  scheduleDirectTileTopArtStylesSync();
 }
 
 const tileMeshes = computed(() => {
@@ -1287,10 +1151,12 @@ watch(
   tileMeshes,
   (nextTileMeshes) => {
     syncPolyTileMeshes(nextTileMeshes);
-    scheduleTileVisualRefresh();
+    scheduleDirectTileTopArtStylesSync();
   },
   { flush: "post" }
 );
+
+watch([selectedTileId, hintedTileIds], syncTileClasses, { flush: "post" });
 
 watch(gameUrlState, (state) => writeGameUrlState(state), {
   immediate: true,

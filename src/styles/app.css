@@ -265,7 +265,6 @@
   cursor: default;
 }
 
-.scene :deep(.polycss-mesh.is-removed),
 .scene :deep(.polycss-mesh [data-facename].is-face-hidden),
 .scene :deep(.polycss-mesh [data-face-visible="false"]) {
   visibility: hidden;
@@ -282,7 +281,7 @@
 /* During the start-of-game assemble intro, reveal each tile's hidden full-span
    side walls (tops are always shown) so even fully-buried inner tiles fall as
    whole boxes. Coincident walls of touching tiles share a color, no z-fight. */
-.scene.is-assembling :deep(.polycss-mesh:not(.is-removed) [data-facename].is-full-span) {
+.scene.is-assembling :deep(.polycss-mesh [data-facename].is-full-span) {
   visibility: visible;
 }
 
