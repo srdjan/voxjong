@@ -62,9 +62,9 @@ export function tileTopArtBasisKey(basis: TileTopArtBasis): string {
     .join(",");
 }
 
-export function majorityTileTopArtBasis(
+function countTileTopArtBases(
   bases: ReadonlyArray<TileTopArtBasis | null>
-): TileTopArtBasis | null {
+) {
   const counts = new Map<string, { basis: TileTopArtBasis; count: number }>();
   for (const basis of bases) {
     if (!basis) {
@@ -78,9 +78,14 @@ export function majorityTileTopArtBasis(
       counts.set(key, { basis, count: 1 });
     }
   }
+  return counts.values();
+}
 
+export function majorityTileTopArtBasis(
+  bases: ReadonlyArray<TileTopArtBasis | null>
+): TileTopArtBasis | null {
   let majority: { basis: TileTopArtBasis; count: number } | null = null;
-  for (const entry of counts.values()) {
+  for (const entry of countTileTopArtBases(bases)) {
     if (!majority || entry.count > majority.count) {
       majority = entry;
     }
@@ -108,33 +113,16 @@ export function selectTileTopArtReferenceBasis(
     return majorityTileTopArtBasis(bases);
   }
 
-  const counts = new Map<
-    string,
-    { basis: TileTopArtBasis; count: number; alignment: number }
-  >();
-  for (const basis of bases) {
-    if (!basis) {
-      continue;
-    }
-    const key = tileTopArtBasisKey(basis);
-    const alignment = tileTopArtBasisAlignment(basis, previousBasis);
-    const entry = counts.get(key);
-    if (entry) {
-      entry.count += 1;
-    } else {
-      counts.set(key, { basis, count: 1, alignment });
-    }
-  }
-
   let closest: { basis: TileTopArtBasis; count: number; alignment: number } | null =
     null;
-  for (const entry of counts.values()) {
+  for (const entry of countTileTopArtBases(bases)) {
+    const alignment = tileTopArtBasisAlignment(entry.basis, previousBasis);
     if (
       !closest ||
-      entry.alignment > closest.alignment ||
-      (entry.alignment === closest.alignment && entry.count > closest.count)
+      alignment > closest.alignment ||
+      (alignment === closest.alignment && entry.count > closest.count)
     ) {
-      closest = entry;
+      closest = { ...entry, alignment };
     }
   }
 
