@@ -37,24 +37,22 @@ export type TilePolygonData = {
   faceVisible: boolean;
   selectable: boolean;
   blocked: boolean;
-  removed: boolean;
   gridX: number;
   gridY: number;
   gridX2: number;
   gridY2: number;
   z: number;
-  spanStart?: number;
-  spanEnd?: number;
+  // A side face that covers the whole tile edge. The intro reveals these walls
+  // so buried tiles fall as whole boxes.
+  fullSpan: boolean;
   textureSet: TilePalette["textureSet"];
   textureSource: string;
-  textureSourcePath: string;
 };
 
 export type TileMeshSpec = {
   tileId: number;
   tileCode: TileCode;
   selectable: boolean;
-  removed: boolean;
   polygons: Polygon[];
 };
 
@@ -85,6 +83,7 @@ function faceData(
   textureSet: TilePalette["textureSet"],
   textureSource: string,
   faceVisible: boolean,
+  fullSpan: boolean,
   span?: Interval
 ): TilePolygonData {
   return {
@@ -95,19 +94,14 @@ function faceData(
     faceVisible,
     selectable,
     blocked: !selectable,
-    removed: tile.removed,
     gridX: tile.gridX,
     gridY: tile.gridY,
     gridX2: tile.gridX2,
     gridY2: tile.gridY2,
     z: tile.z,
-    ...(span ? { spanStart: span.start, spanEnd: span.end } : {}),
+    fullSpan,
     textureSet,
     textureSource,
-    textureSourcePath:
-      textureSet === "dark"
-        ? `src/assets/dark/${tile.code}.png`
-        : `src/assets/${tile.code}.png`,
   };
 }
 
@@ -132,6 +126,10 @@ type Interval = {
 
 function intervalKey(faceName: TileFaceName, span?: Interval): string {
   return span ? `${faceName}:${span.start}:${span.end}` : faceName;
+}
+
+function sameInterval(a: Interval, b: Interval): boolean {
+  return a.start === b.start && a.end === b.end;
 }
 
 function sideSpanRange(tile: GameTile, faceName: TileFaceName): Interval {
@@ -293,6 +291,7 @@ export function createTileMeshSpecs(
     const pushSide = (
       faceName: TileFaceName,
       span: Interval,
+      range: Interval,
       visible: boolean
     ) => {
       polygons.push(
@@ -308,6 +307,7 @@ export function createTileMeshSpecs(
               palette.textureSet,
               texture,
               visible,
+              sameInterval(span, range),
               span
             ),
           }
@@ -319,18 +319,16 @@ export function createTileMeshSpecs(
       const range = sideSpanRange(tile, faceName);
       const exposed = exposedSideSpans(tile, faceName, activeTiles);
       for (const span of exposed) {
-        pushSide(faceName, span, true);
+        pushSide(faceName, span, range, true);
       }
       // Also emit the tile's full-span wall as a HIDDEN face whenever the side
       // isn't already fully exposed. It stays hidden at rest (occluded), but the
       // assemble intro reveals it (.is-full-span) so buried tiles fall as whole
       // boxes instead of flat tops.
       const fullyExposed =
-        exposed.length === 1 &&
-        exposed[0].start === range.start &&
-        exposed[0].end === range.end;
+        exposed.length === 1 && sameInterval(exposed[0], range);
       if (!fullyExposed) {
-        pushSide(faceName, range, false);
+        pushSide(faceName, range, range, false);
       }
     }
 
@@ -343,7 +341,8 @@ export function createTileMeshSpecs(
           selectable,
           palette.textureSet,
           texture,
-          true
+          true,
+          false
         ),
       })
     );
@@ -356,7 +355,6 @@ export function createTileMeshSpecs(
       tileId: tile.id,
       tileCode: tile.code,
       selectable,
-      removed: tile.removed,
       polygons,
     };
   });

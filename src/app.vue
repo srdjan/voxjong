@@ -435,7 +435,7 @@ function syncPolyMeshMetadata(
 ): void {
   // Only write attributes that actually changed. Positions never change between
   // games, so on a New Game reset almost everything here is identical (facename,
-  // occlusion, spans, selectability) — only the tile codes/textures differ.
+  // occlusion, full-span walls) — only the tile textures differ.
   // Guarding the writes keeps the reset from stalling the main thread (and
   // avoids needless MutationObserver churn on data-texture-source).
   const setData = (el: HTMLElement, key: string, value: string) => {
@@ -450,9 +450,6 @@ function syncPolyMeshMetadata(
   };
 
   setData(handle.element, "tileId", String(tileMesh.tileId));
-  setData(handle.element, "tileCode", tileMesh.tileCode);
-  setData(handle.element, "selectable", String(tileMesh.selectable));
-  setData(handle.element, "removed", String(tileMesh.removed));
   setData(handle.element, "meshSignature", meshSignature);
 
   const faces = handle.element.querySelectorAll<HTMLElement>(
@@ -471,35 +468,10 @@ function syncPolyMeshMetadata(
     if (face.getAttribute("data-facename") !== data.faceName) {
       face.setAttribute("data-facename", data.faceName);
     }
-    setData(face, "faceKey", data.faceKey);
     setData(face, "faceVisible", String(data.faceVisible));
-    setData(face, "tileId", String(data.tileId));
-    setData(face, "tileCode", data.tileCode);
-    setData(face, "selectable", String(data.selectable));
-    setData(face, "blocked", String(data.blocked));
-    setData(face, "removed", String(data.removed));
     setData(face, "textureSet", data.textureSet);
     setData(face, "textureSource", data.textureSource);
-    setData(face, "textureSourcePath", data.textureSourcePath);
-    const hasSpan = data.spanStart !== undefined && data.spanEnd !== undefined;
-    if (hasSpan) {
-      setData(face, "spanStart", String(data.spanStart));
-      setData(face, "spanEnd", String(data.spanEnd));
-    } else {
-      delete face.dataset.spanStart;
-      delete face.dataset.spanEnd;
-    }
-    // A side face covering the tile's full extent on its axis is the clean
-    // "box wall"; the intro reveals these (+ the top) so buried tiles fall as
-    // whole boxes, while the partial-span duplicates stay hidden.
-    const isFullSpanSide =
-      data.faceName !== "top" &&
-      hasSpan &&
-      (data.faceName === "left" || data.faceName === "right"
-        ? data.spanStart === data.gridY && data.spanEnd === data.gridY2
-        : data.spanStart === data.gridX && data.spanEnd === data.gridX2);
-    setClass(face, "is-full-span", isFullSpanSide);
-    setClass(face, "is-face-hidden", !data.faceVisible);
+    setClass(face, "is-full-span", data.fullSpan);
   }
 }
 

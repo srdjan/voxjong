@@ -265,7 +265,6 @@
   cursor: default;
 }
 
-.scene :deep(.polycss-mesh [data-facename].is-face-hidden),
 .scene :deep(.polycss-mesh [data-face-visible="false"]) {
   visibility: hidden;
   pointer-events: none;
