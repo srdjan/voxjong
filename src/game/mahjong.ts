@@ -122,11 +122,10 @@ function createRow(
   xEnd: number,
   y: number,
   z: number,
-  offsetX = 0,
   offsetY = 0
 ): void {
   for (let x = xStart; x <= xEnd; x += 1) {
-    addTile(target, x, y, z, offsetX, offsetY);
+    addTile(target, x, y, z, 0, offsetY);
   }
 }
 
@@ -136,12 +135,10 @@ function createRect(
   yStart: number,
   xEnd: number,
   yEnd: number,
-  z: number,
-  offsetX = 0,
-  offsetY = 0
+  z: number
 ): void {
   for (let y = yStart; y <= yEnd; y += 1) {
-    createRow(target, xStart, xEnd, y, z, offsetX, offsetY);
+    createRow(target, xStart, xEnd, y, z);
   }
 }
 
@@ -156,7 +153,7 @@ export function turtleLayout(): TurtleCoord[] {
   createRow(coords, 3, 10, 6, 0);
   createRow(coords, 1, 12, 7, 0);
   addTile(coords, 0, 3, 0, 0, halfTileOffset);
-  createRow(coords, 13, 14, 3, 0, 0, halfTileOffset);
+  createRow(coords, 13, 14, 3, 0, halfTileOffset);
 
   createRect(coords, 4, 1, 9, 6, 1);
   createRect(coords, 5, 2, 8, 5, 2);
