@@ -52,7 +52,8 @@ const isMuted = ref(typeof window === "undefined" ? true : readStoredMuted());
 // One shared AudioContext + decoded-buffer cache for the whole app.
 let audioContext: AudioContext | null = null;
 const buffers = new Map<string, AudioBuffer>();
-// One load per URL, kept even when it fails, so a URL is never fetched twice.
+// One load per URL, kept even when it fails, so a URL is not fetched twice
+// until dispose() clears it.
 const loads = new Map<string, Promise<void>>();
 
 function getContext(): AudioContext | null {
