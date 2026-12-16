@@ -186,6 +186,18 @@ describe("PolyCSS tile rendering", () => {
       [0.5, 0.5, 2],
       [0.5, 0, 2],
     ]);
+    const hiddenRightWall = baseMesh?.polygons.find(
+      (polygon) => polygon.data?.faceKey === "right:5:7"
+    );
+    expect(hiddenRightWall).toMatchObject({
+      data: { faceName: "right", faceKey: "right:5:7", faceVisible: false },
+      vertices: [
+        [0.5, 0, 1.5],
+        [0.5, 1, 1.5],
+        [0.5, 1, 2],
+        [0.5, 0, 2],
+      ],
+    });
   });
 
   it("does not keep hidden geometry for removed tiles", () => {
@@ -339,6 +351,7 @@ describe("PolyCSS tile rendering", () => {
         tileId: 2,
         tileCode: "Man3",
         faceName: "top",
+        textureSource: "/man1.png",
         selectable: false,
         blocked: true,
       },
