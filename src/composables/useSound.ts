@@ -145,16 +145,13 @@ export function useSound() {
     source.start();
   }
 
-  function setMuted(muted: boolean): void {
+  function toggleMuted(): void {
+    const muted = !isMuted.value;
     isMuted.value = muted;
     persistMuted(muted);
     if (!muted) {
       unlock(); // resume the context so the next sound plays without a gesture
     }
-  }
-
-  function toggleMuted(): void {
-    setMuted(!isMuted.value);
   }
 
   function dispose(): void {
@@ -170,7 +167,6 @@ export function useSound() {
     preload,
     unlock,
     dispose,
-    setMuted,
     toggleMuted,
     playSelect: () => play(pickRandom(selectUrls), selectGain),
     playMatch: () => play(pickRandom(combineUrls), combineGain),

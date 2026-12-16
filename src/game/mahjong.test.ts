@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   canPair,
-  createGameTiles,
+  createGameDeal,
   createPairBag,
   getAvailablePairs,
   getFreeTileIds,
@@ -111,7 +111,7 @@ describe("Mahjong tile bags", () => {
   });
 
   it("creates a complete game deal", () => {
-    const tiles = createGameTiles();
+    const tiles = createGameDeal().tiles;
 
     expect(tiles).toHaveLength(144);
     expect(new Set(tiles.map((entry) => entry.id)).size).toBe(144);

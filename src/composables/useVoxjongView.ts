@@ -42,8 +42,6 @@ function preventNativeGestureZoom(event: Event): void {
 export function useVoxjongView() {
   const rotX = ref(55);
   const rotY = ref(35);
-  const pan = ref(0);
-  const tilt = ref(0);
   const zoom = ref(1.5);
   const zoomMin = 0.65;
   const zoomMaxCurrent = ref(zoomMaxDesktop);
@@ -232,8 +230,6 @@ export function useVoxjongView() {
   return {
     rotX,
     rotY,
-    pan,
-    tilt,
     zoom,
     zoomMin,
     zoomMaxCurrent,

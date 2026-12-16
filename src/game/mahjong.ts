@@ -276,7 +276,8 @@ export function createSolvableRemovalPairs(
 export type GameDeal = {
   tiles: GameTile[];
   // Tile-id pairs in an order that is guaranteed to solve the board (each pair
-  // is free and matching when reached). Used by the dev auto-solver.
+  // is free and matching when reached). Session tests use it to build valid
+  // removed sets.
   removalOrder: Array<[number, number]>;
 };
 
@@ -323,10 +324,6 @@ export function createGameDeal(random: RandomSource = Math.random): GameDeal {
   });
 
   return { tiles, removalOrder: removalPairs };
-}
-
-export function createGameTiles(): GameTile[] {
-  return createGameDeal().tiles;
 }
 
 export function overlapOnAxis(

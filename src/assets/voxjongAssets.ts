@@ -48,12 +48,7 @@ export const tileTextureSets = {
 } as const;
 
 export const logoUrl = imageModules["./voxjong-logo.png"];
-export const socialCardUrl = imageModules["./voxjong-social.png"];
 
 if (!logoUrl) {
   throw new Error("Missing VoxJong logo image.");
-}
-
-if (!socialCardUrl) {
-  throw new Error("Missing VoxJong social image.");
 }
