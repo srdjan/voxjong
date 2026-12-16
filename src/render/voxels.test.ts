@@ -200,6 +200,99 @@ describe("PolyCSS tile rendering", () => {
     });
   });
 
+  it.each([
+    {
+      side: "left" as const,
+      neighbor: { gridX: 2, gridX2: 4, gridY: 6, gridY2: 8 },
+      visibleFaceKey: "left:5:6",
+      visibleVertices: [
+        [0, 0.5, 1.5],
+        [0, 0, 1.5],
+        [0, 0, 2],
+        [0, 0.5, 2],
+      ],
+      hiddenFaceKey: "left:5:7",
+      hiddenVertices: [
+        [0, 1, 1.5],
+        [0, 0, 1.5],
+        [0, 0, 2],
+        [0, 1, 2],
+      ],
+    },
+    {
+      side: "front" as const,
+      neighbor: { gridX: 5, gridX2: 7, gridY: 7, gridY2: 9 },
+      visibleFaceKey: "front:4:5",
+      visibleVertices: [
+        [0.25, 0.75, 1.5],
+        [-0.25, 0.75, 1.5],
+        [-0.25, 0.75, 2],
+        [0.25, 0.75, 2],
+      ],
+      hiddenFaceKey: "front:4:6",
+      hiddenVertices: [
+        [0.75, 0.75, 1.5],
+        [-0.25, 0.75, 1.5],
+        [-0.25, 0.75, 2],
+        [0.75, 0.75, 2],
+      ],
+    },
+    {
+      side: "back" as const,
+      neighbor: { gridX: 5, gridX2: 7, gridY: 3, gridY2: 5 },
+      visibleFaceKey: "back:4:5",
+      visibleVertices: [
+        [-0.25, 0.25, 1.5],
+        [0.25, 0.25, 1.5],
+        [0.25, 0.25, 2],
+        [-0.25, 0.25, 2],
+      ],
+      hiddenFaceKey: "back:4:6",
+      hiddenVertices: [
+        [-0.25, 0.25, 1.5],
+        [0.75, 0.25, 1.5],
+        [0.75, 0.25, 2],
+        [-0.25, 0.25, 2],
+      ],
+    },
+  ])(
+    "renders only the exposed span of the $side face for a partial half-offset neighbor",
+    ({ side, neighbor, visibleFaceKey, visibleVertices, hiddenFaceKey, hiddenVertices }) => {
+      const base = tile(1, "Man1");
+      const partialNeighbor: GameTile = {
+        ...tile(2, "Man2"),
+        ...neighbor,
+        x: neighbor.gridX,
+        x2: neighbor.gridX2,
+        y: neighbor.gridY,
+        y2: neighbor.gridY2,
+        z: base.z,
+      };
+
+      const baseMesh = createTileMeshSpecs(
+        [base, partialNeighbor],
+        new Set([1, 2]),
+        textures
+      ).find((mesh) => mesh.tileId === 1);
+      const sideFaces = baseMesh?.polygons.filter(
+        (polygon) =>
+          polygon.data?.faceName === side && polygon.data?.faceVisible !== false
+      );
+
+      expect(sideFaces).toHaveLength(1);
+      expect(sideFaces?.[0]?.data?.faceKey).toBe(visibleFaceKey);
+      expect(sideFaces?.[0]?.vertices).toEqual(visibleVertices);
+      expect(
+        baseMesh?.polygons.find(
+          (polygon) => polygon.data?.faceKey === hiddenFaceKey
+        )
+      ).toMatchObject({
+        data: { faceName: side, faceKey: hiddenFaceKey, faceVisible: false },
+        vertices: hiddenVertices,
+      });
+    }
+  );
+
   it("does not keep hidden geometry for removed tiles", () => {
     const removedTile = {
       ...tile(1, "Man1"),
