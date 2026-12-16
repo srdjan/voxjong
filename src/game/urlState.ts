@@ -19,12 +19,8 @@ export type GameUrlState = {
 
 export type GameUrlHistoryMode = "push" | "replace";
 
-function isIntegerInRange(
-  value: unknown,
-  min: number,
-  max: number
-): value is number {
-  return Number.isInteger(value) && Number(value) >= min && Number(value) <= max;
+function isIntegerInRange(value: number, min: number, max: number): boolean {
+  return Number.isInteger(value) && value >= min && value <= max;
 }
 
 function encodeBase64Url(bytes: Uint8Array): string {
@@ -63,36 +59,20 @@ function seedBytes(seed: number): number[] {
   ];
 }
 
-function sortedUniqueTileIds(values: ReadonlyArray<number>): number[] | null {
-  if (values.length > tileCount || values.length % 2 !== 0) {
-    return null;
-  }
-  const sorted = [...values].sort((left, right) => left - right);
-  for (let index = 0; index < sorted.length; index += 1) {
-    const tileId = sorted[index];
-    if (
-      !isIntegerInRange(tileId, 0, tileCount - 1) ||
-      (index > 0 && tileId === sorted[index - 1])
-    ) {
-      return null;
-    }
-  }
-  return sorted;
-}
-
-function isStrictlySortedTileList(values: Uint8Array): boolean {
-  if (values.length > bitmapByteLength || values.length % 2 !== 0) {
+function isSortedTileIdList(
+  tileIds: ReadonlyArray<number> | Uint8Array,
+  maxLength: number
+): boolean {
+  if (tileIds.length > maxLength || tileIds.length % 2 !== 0) {
     return false;
   }
-  for (let index = 0; index < values.length; index += 1) {
-    const tileId = values[index];
-    if (
-      tileId === undefined ||
-      tileId >= tileCount ||
-      (index > 0 && tileId <= (values[index - 1] ?? -1))
-    ) {
+  // Each id must be above the previous one, so the list is sorted and unique.
+  let previous = -1;
+  for (const tileId of tileIds) {
+    if (!isIntegerInRange(tileId, previous + 1, tileCount - 1)) {
       return false;
     }
+    previous = tileId;
   }
   return true;
 }
@@ -150,12 +130,12 @@ function decodeProgress(mode: ProgressMode, payload: Uint8Array): number[] | nul
     return payload.length === 0 ? [] : null;
   }
   if (mode === ProgressMode.RemovedList) {
-    return payload.length > 0 && isStrictlySortedTileList(payload)
+    return payload.length > 0 && isSortedTileIdList(payload, bitmapByteLength)
       ? [...payload]
       : null;
   }
   if (mode === ProgressMode.RemainingList) {
-    return isStrictlySortedTileList(payload)
+    return isSortedTileIdList(payload, bitmapByteLength)
       ? complementTileIds([...payload])
       : null;
   }
@@ -174,11 +154,13 @@ function decodeProgress(mode: ProgressMode, payload: Uint8Array): number[] | nul
 }
 
 export function encodeGameUrlState(state: GameUrlState): string {
-  const removedTileIds = sortedUniqueTileIds(state.removedTileIds);
+  const removedTileIds = [...state.removedTileIds].sort(
+    (left, right) => left - right
+  );
   if (
     state.version !== gameUrlStateVersion ||
     !isIntegerInRange(state.seed, 0, 0xffff_ffff) ||
-    !removedTileIds
+    !isSortedTileIdList(removedTileIds, tileCount)
   ) {
     throw new RangeError("Invalid game URL state.");
   }

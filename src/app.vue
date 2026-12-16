@@ -15,11 +15,7 @@ import { useMahjongSession } from "./composables/useMahjongSession";
 import { clearSoundDurationMs, useSound } from "./composables/useSound";
 import { useVoxjongView } from "./composables/useVoxjongView";
 import { turtleCells, type GameTile } from "./game/mahjong";
-import {
-  parseGameUrlHash,
-  writeGameUrlState,
-  type GameUrlHistoryMode,
-} from "./game/urlState";
+import { parseGameUrlHash, writeGameUrlState } from "./game/urlState";
 import {
   computeTileGridDimensions,
   createTileMeshSpecs,
@@ -102,8 +98,6 @@ let polySceneHandle: PolySceneHandle | null = null;
 const polyTileMeshHandles = new Map<number, PolyMeshHandle>();
 let tileTextureObserver: MutationObserver | null = null;
 let tileTextureRefreshRafId: number | null = null;
-let pendingGameUrlHistoryMode: GameUrlHistoryMode = "replace";
-let restoringGameFromHistory = false;
 
 const initialGameUrlState =
   typeof window === "undefined" ? null : parseGameUrlHash(window.location.hash);
@@ -1237,13 +1231,6 @@ function unlockAudioOnFirstGesture(): void {
   window.addEventListener("keydown", unlock, { once: true });
 }
 
-function writeCurrentGameUrl(mode: GameUrlHistoryMode = "replace"): void {
-  if (restoringGameFromHistory) {
-    return;
-  }
-  writeGameUrlState(gameUrlState.value, mode);
-}
-
 onMounted(() => {
   applyThemePreference(readStoredThemePreference() ?? "light");
   preloadSounds();
@@ -1298,42 +1285,38 @@ function newGame(): void {
     if (generation !== introGeneration) {
       return;
     }
-    pendingGameUrlHistoryMode = "push";
     resetGame();
-    tileTopArtReferenceBasis = null;
-    resetGestureState();
-    pointerStart.value = null;
-    scheduleTileVisualRefresh();
+    // The gameUrlState watcher then sees the same hash and skips its replace.
+    writeGameUrlState(gameUrlState.value, "push");
+    resetBoardViewState();
     void nextTick(() => runAssembleIntro());
   });
 }
 
 function restoreGameFromHistory(): void {
   const state = parseGameUrlHash(window.location.hash);
-  restoringGameFromHistory = true;
   introGeneration += 1;
   stopAssembleIntro();
   stopClearOut();
   clearSelectedTileVisual();
   clearHintTileVisual();
 
-  const restored = state ? restoreGame(state, true) : false;
-  if (!restored) {
+  if (!state || !restoreGame(state)) {
     resetGame();
-    clockRunning.value = true;
   }
+  clockRunning.value = !isWon.value;
+  boardPreparing.value = false;
+  // Replacing the tiles already re-syncs the meshes, as in newGame().
+  resetBoardViewState();
+}
 
+// Clear per-board view state after resetGame() or restoreGame() replaces the
+// tiles.
+function resetBoardViewState(): void {
   tileTopArtReferenceBasis = null;
   resetGestureState();
   pointerStart.value = null;
-  boardPreparing.value = false;
-  sceneVersion.value += 1;
   scheduleTileVisualRefresh();
-
-  void nextTick(() => {
-    restoringGameFromHistory = false;
-    writeGameUrlState(gameUrlState.value, "replace");
-  });
 }
 
 const tileMeshes = computed(() => {
@@ -1384,17 +1367,10 @@ watch(
   { flush: "post" }
 );
 
-watch(
-  gameUrlState,
-  () => {
-    if (restoringGameFromHistory) {
-      return;
-    }
-    writeCurrentGameUrl(pendingGameUrlHistoryMode);
-    pendingGameUrlHistoryMode = "replace";
-  },
-  { immediate: true, flush: "post" }
-);
+watch(gameUrlState, (state) => writeGameUrlState(state), {
+  immediate: true,
+  flush: "post",
+});
 
 watch(isWon, (won) => {
   if (won) {

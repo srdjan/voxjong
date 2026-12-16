@@ -21,7 +21,7 @@ describe("Mahjong session snapshots", () => {
     expect(second.deal.removalOrder).toEqual(first.deal.removalOrder);
   });
 
-  it("restores removed tiles without prior timer or move history", () => {
+  it("restores removed tiles", () => {
     const seed = 0x87654321;
     const removedIds = removedTileIds(seed, 4);
     const state: GameUrlState = {
@@ -32,9 +32,6 @@ describe("Mahjong session snapshots", () => {
 
     const restored = restoreSessionSnapshot(state);
     expect(restored).not.toBeNull();
-    expect(restored?.elapsedSeconds).toBe(0);
-    expect(restored?.undoStack).toEqual([]);
-    expect(restored?.redoStack).toEqual([]);
     expect(
       restored?.deal.tiles
         .filter((tile) => tile.removed)

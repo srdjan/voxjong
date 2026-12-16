@@ -28,7 +28,7 @@ function formatElapsed(totalSeconds: number): string {
   return `${pad(minutes)}:${pad(seconds)}`;
 }
 
-export function useMahjongSession(initialState: GameUrlState | null = null) {
+export function useMahjongSession(initialState: GameUrlState | null) {
   const initialSnapshot =
     (initialState && restoreSessionSnapshot(initialState)) ??
     createFreshSessionSnapshot(createGameSeed());
@@ -38,11 +38,11 @@ export function useMahjongSession(initialState: GameUrlState | null = null) {
     initialSnapshot.deal.removalOrder
   );
   const selectedTileId = ref<number | null>(null);
-  const elapsedSeconds = ref(initialSnapshot.elapsedSeconds);
+  const elapsedSeconds = ref(0);
   const hintedTileIds = ref<number[]>([]);
   const hintPairIndex = ref(0);
-  const undoStack = ref<MoveRecord[]>(initialSnapshot.undoStack);
-  const redoStack = ref<MoveRecord[]>(initialSnapshot.redoStack);
+  const undoStack = ref<MoveRecord[]>([]);
+  const redoStack = ref<MoveRecord[]>([]);
   // The clock only runs once the board is ready to play (set true after the
   // assemble intro finishes), so the timer doesn't count the animation.
   const clockRunning = ref(false);
@@ -110,20 +110,15 @@ export function useMahjongSession(initialState: GameUrlState | null = null) {
     clearHintState();
   }
 
-  function applySnapshot(
-    snapshot: MahjongSessionSnapshot,
-    startClockWhenPlayable: boolean
-  ): void {
+  function applySnapshot(snapshot: MahjongSessionSnapshot): void {
     dealSeed.value = snapshot.seed;
     tiles.value = snapshot.deal.tiles;
     removalOrder.value = snapshot.deal.removalOrder;
-    undoStack.value = snapshot.undoStack;
-    redoStack.value = snapshot.redoStack;
-    elapsedSeconds.value = snapshot.elapsedSeconds;
+    undoStack.value = [];
+    redoStack.value = [];
+    elapsedSeconds.value = 0;
+    clockRunning.value = false;
     clearSelectionAndHintState();
-    clockRunning.value =
-      startClockWhenPlayable &&
-      snapshot.deal.tiles.some((tile) => !tile.removed);
   }
 
   function applyMoveRemoval(move: MoveRecord): boolean {
@@ -231,20 +226,17 @@ export function useMahjongSession(initialState: GameUrlState | null = null) {
     return true;
   }
 
-  function restoreGame(
-    state: GameUrlState,
-    startClockWhenPlayable = false
-  ): boolean {
+  function restoreGame(state: GameUrlState): boolean {
     const snapshot = restoreSessionSnapshot(state);
     if (!snapshot) {
       return false;
     }
-    applySnapshot(snapshot, startClockWhenPlayable);
+    applySnapshot(snapshot);
     return true;
   }
 
-  function resetGame(seed = createGameSeed()): void {
-    applySnapshot(createFreshSessionSnapshot(seed), false);
+  function resetGame(): void {
+    applySnapshot(createFreshSessionSnapshot(createGameSeed()));
   }
 
   onMounted(startTimer);

@@ -1,19 +1,10 @@
-import {
-  canPair,
-  createGameDeal,
-  type GameDeal,
-  type GameTile,
-  type MoveRecord,
-} from "./mahjong";
+import { canPair, createGameDeal, type GameDeal, type GameTile } from "./mahjong";
 import { createSeededRandom } from "./random";
-import type { GameUrlState } from "./urlState";
+import { gameUrlStateVersion, type GameUrlState } from "./urlState";
 
 export type MahjongSessionSnapshot = {
   seed: number;
   deal: GameDeal;
-  undoStack: MoveRecord[];
-  redoStack: MoveRecord[];
-  elapsedSeconds: number;
 };
 
 function createVersionedDeal(
@@ -50,21 +41,18 @@ export function createFreshSessionSnapshot(
 ): MahjongSessionSnapshot {
   return {
     seed,
-    deal: createGameDeal(createSeededRandom(seed)),
-    undoStack: [],
-    redoStack: [],
-    elapsedSeconds: 0,
+    deal: createVersionedDeal({ version: gameUrlStateVersion, seed }),
   };
 }
 
 export function restoreSessionSnapshot(
   state: GameUrlState
 ): MahjongSessionSnapshot | null {
-  const deal = createVersionedDeal(state);
   const removedIds = new Set(state.removedTileIds);
   if (removedIds.size !== state.removedTileIds.length) {
     return null;
   }
+  const deal = createVersionedDeal(state);
   const removedTiles = deal.tiles.filter((tile) => removedIds.has(tile.id));
   if (
     removedTiles.length !== state.removedTileIds.length ||
@@ -76,11 +64,5 @@ export function restoreSessionSnapshot(
     tile.removed = removedIds.has(tile.id);
   }
 
-  return {
-    seed: state.seed,
-    deal,
-    undoStack: [],
-    redoStack: [],
-    elapsedSeconds: 0,
-  };
+  return { seed: state.seed, deal };
 }
