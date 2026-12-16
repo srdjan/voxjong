@@ -18,21 +18,19 @@ function bounds(
   id: number,
   gridX: number,
   gridY: number,
-  z = 0,
-  width = 2,
-  height = 2
+  z = 0
 ): TileBounds {
   return {
     id,
     x: gridX,
     y: gridY,
     z,
-    x2: gridX + width,
-    y2: gridY + height,
+    x2: gridX + 2,
+    y2: gridY + 2,
     gridX,
     gridY,
-    gridX2: gridX + width,
-    gridY2: gridY + height,
+    gridX2: gridX + 2,
+    gridY2: gridY + 2,
   };
 }
 
