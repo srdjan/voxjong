@@ -50,7 +50,7 @@ export function useVoxjongView() {
   let viewportRafId: number | null = null;
 
   function clampZoom(value: number): number {
-    return Math.min(zoomMaxCurrent.value, Math.max(zoomMin, value));
+    return clamp(value, zoomMin, zoomMaxCurrent.value);
   }
 
   function clampRotX(value: number): number {
