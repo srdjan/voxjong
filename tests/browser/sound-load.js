@@ -49,8 +49,8 @@ async (page) => {
     await hintedFaces.first().waitFor();
     await page.waitForLoadState("networkidle");
 
-    equal(hintSoundRequests.length, 1, "hint sound requests");
-    return "Failed hint sound loaded once";
+    equal(hintSoundRequests.length, 2, "hint sound requests");
+    return "Failed hint sound retried once";
   } finally {
     page.off("request", countHintSound);
     await page.unroute("**/hint-*.wav");

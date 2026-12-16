@@ -52,9 +52,10 @@ const isMuted = ref(typeof window === "undefined" ? true : readStoredMuted());
 // One shared AudioContext + decoded-buffer cache for the whole app.
 let audioContext: AudioContext | null = null;
 const buffers = new Map<string, AudioBuffer>();
-// One load per URL, kept even when it fails, so a URL is not fetched twice
-// until dispose() clears it.
+// One load per URL. A failed load is retried once, on the next play, so a
+// broken URL is fetched at most twice until dispose() clears both caches.
 const loads = new Map<string, Promise<void>>();
+const retried = new Set<string>();
 
 function getContext(): AudioContext | null {
   if (typeof AudioContext === "undefined") {
@@ -72,6 +73,10 @@ async function fetchSound(url: string, ctx: AudioContext): Promise<void> {
   } catch {
     // Audio is a non-critical enhancement; a decode/fetch failure just
     // leaves the game silent rather than breaking play.
+    if (!retried.has(url)) {
+      retried.add(url);
+      loads.delete(url);
+    }
   }
 }
 
@@ -164,6 +169,7 @@ export function useSound() {
     }
     buffers.clear();
     loads.clear();
+    retried.clear();
   }
 
   return {
