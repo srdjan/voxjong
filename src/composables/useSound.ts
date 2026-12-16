@@ -57,19 +57,10 @@ const buffers = new Map<string, AudioBuffer>();
 const loads = new Map<string, Promise<void>>();
 
 function getContext(): AudioContext | null {
-  if (typeof window === "undefined") {
+  if (typeof AudioContext === "undefined") {
     return null;
   }
-  if (!audioContext) {
-    const Ctor =
-      window.AudioContext ??
-      (window as unknown as { webkitAudioContext?: typeof AudioContext })
-        .webkitAudioContext;
-    if (!Ctor) {
-      return null;
-    }
-    audioContext = new Ctor();
-  }
+  audioContext ??= new AudioContext();
   return audioContext;
 }
 
