@@ -69,6 +69,34 @@ describe("tile top art orientation", () => {
     ).toBe("0.000,1.000,-1.000,0.000");
   });
 
+  it("has no initial reference when all bases are missing", () => {
+    expect(selectTileTopArtReferenceBasis([null], null)).toBeNull();
+  });
+
+  it("keeps the first basis in the first group when rounded groups tie", () => {
+    expect(majorityTileTopArtBasis([
+      null,
+      { xAxis: [1, 0], yAxis: [0, 1] },
+      { xAxis: [1, 0.0001], yAxis: [0, 1] },
+      { xAxis: [-1, 0], yAxis: [0, -1] },
+      { xAxis: [-1, 0], yAxis: [0, -1] },
+    ])).toEqual({ xAxis: [1, 0], yAxis: [0, 1] });
+  });
+
+  it("switches to a basis at the continuity cutoff", () => {
+    expect(selectTileTopArtReferenceBasis(
+      [{ xAxis: [1, 0], yAxis: [0.75, 0.25] }],
+      { xAxis: [1, 0], yAxis: [0, 1] }
+    )).toEqual({ xAxis: [1, 0], yAxis: [0.75, 0.25] });
+  });
+
+  it("keeps the previous basis just below the continuity cutoff", () => {
+    expect(selectTileTopArtReferenceBasis(
+      [{ xAxis: [1, 0], yAxis: [0.75, 0.249] }],
+      { xAxis: [1, 0], yAxis: [0, 1] }
+    )).toEqual({ xAxis: [1, 0], yAxis: [0, 1] });
+  });
+
   it("keeps the existing reference when reflected faces become the majority", () => {
     const reflected = parseCssTransform2dBasis("matrix(0, 1, 1, 0, 0, 0)");
     const reference = parseCssTransform2dBasis("matrix(0, 1, -1, 0, 0, 0)");
