@@ -609,7 +609,7 @@ function syncPolyMeshMetadata(
     const polygon = Number.isFinite(polygonIndex)
       ? tileMesh.polygons[polygonIndex]
       : undefined;
-    const data = polygon.data as TilePolygonData | undefined;
+    const data = polygon?.data as TilePolygonData | undefined;
     if (!data) {
       continue;
     }
