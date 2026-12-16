@@ -109,11 +109,7 @@ const themeToggleAriaLabel = computed(() =>
 const themeMetaColor = computed(() => themeMetaColors[resolvedTheme.value]);
 const tilePalette = computed(() => tilePalettes[resolvedTheme.value]);
 const tileTextureMap = computed(() => tileTextureSets[resolvedTheme.value]);
-const voxjongVersionLabel = computed(() => {
-  const version =
-    typeof __VOXJONG_VERSION__ === "string" ? __VOXJONG_VERSION__ : "0.0";
-  return version.trim() ? `v${version}` : "v0.0";
-});
+const voxjongVersionLabel = `v${__VOXJONG_VERSION__}`;
 function computeTileMeshAutoCenterOffset(
   nextTileMeshes: ReadonlyArray<TileMeshSpec>
 ): Vec3 {
@@ -206,10 +202,6 @@ const soundToggleLabel = computed(() =>
   isMuted.value ? "Sound Off" : "Sound On"
 );
 
-function applyThemePreference(preference: ThemeName): void {
-  resolvedTheme.value = preference;
-}
-
 function readStoredThemePreference(): ThemeName | null {
   try {
     const stored = window.localStorage.getItem(themeStorageKey);
@@ -242,7 +234,7 @@ function syncThemeMetaColor(color: string): void {
 
 function toggleTheme(): void {
   const nextTheme = resolvedTheme.value === "dark" ? "light" : "dark";
-  applyThemePreference(nextTheme);
+  resolvedTheme.value = nextTheme;
   persistThemePreference(nextTheme);
 }
 
@@ -725,18 +717,13 @@ function syncPolySceneViewportOffset(): void {
   if (!sceneElement) {
     return;
   }
-  const viewportOffsetPattern =
-    /\s*translate\(-?\d+(?:\.\d+)?px,\s*-?\d+(?:\.\d+)?px\)/g;
-  const transform = sceneElement.style.transform
-    .replace(viewportOffsetPattern, "")
-    .trim();
-  sceneElement.style.transform = transform.replace(
+  sceneElement.style.transform = sceneElement.style.transform.replace(
     /^(scale\([^)]+\))/,
     `$1 translate(${polySceneViewportOffset.x}px, ${polySceneViewportOffset.y}px)`
   );
 }
 
-function syncPolyTileMeshes(nextTileMeshes = tileMeshes.value): void {
+function syncPolyTileMeshes(nextTileMeshes: TileMeshSpec[]): void {
   if (!polySceneHandle) {
     return;
   }
@@ -1179,7 +1166,7 @@ function mountPolyScene(): void {
     attributes: true,
     attributeFilter: ["data-texture-source", "style"],
   });
-  syncPolyTileMeshes();
+  syncPolyTileMeshes(tileMeshes.value);
   syncPolyCamera();
   scheduleDirectTileTopArtStylesSync();
 }
@@ -1196,7 +1183,7 @@ function unlockAudioOnFirstGesture(): void {
 }
 
 onMounted(() => {
-  applyThemePreference(readStoredThemePreference() ?? "light");
+  resolvedTheme.value = readStoredThemePreference() ?? "light";
   preloadSounds();
   unlockAudioOnFirstGesture();
   window.addEventListener("popstate", restoreGameFromHistory);
