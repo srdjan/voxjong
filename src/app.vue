@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
-import { animate, utils } from "animejs";
 import {
   buildPolyCameraSceneTransform,
   createPolyPerspectiveCamera,
@@ -58,13 +57,15 @@ const introLandingSoundMax = 30; // max landing ticks across the intro
 const introClearDuration = 380; // ms for a tile to fly off-screen
 // Sweep spans the chips-in-sack clip so the disappearance is timed to the sound.
 const introClearStagger = Math.max(80, clearSoundDurationMs - introClearDuration);
+const restingTransform = "translate(0px, 0px)";
+const easeInQuad = "cubic-bezier(0.3333333333, 0, 0.6666666667, 0.3333333333)";
+const easeOutQuad = "cubic-bezier(0.3333333333, 0.6666666667, 0.6666666667, 1)";
 const isAssembling = ref(false);
 // True from initial mount until the drop-in positions tiles off-screen, so the
 // un-textured board never flashes at rest while images preload.
 const boardPreparing = ref(false);
-let introPlans: IntroPlan[] = [];
-let introClearAnim: ReturnType<typeof animate> | null = null;
-let introClearMeshes: HTMLElement[] = [];
+const meshAnimations = new Map<HTMLElement, Animation>();
+let sweepFinished: Promise<boolean[]> | null = null;
 let tileTopArtReferenceBasis: TileTopArtBasis | null = null;
 // Bumped whenever a fresh intro sequence begins (mount / New Game); a pending
 // async first-load intro checks it so it can't fire after being superseded.
@@ -843,29 +844,48 @@ type IntroPlan = {
   fallTime: number; // ms of the accelerating fall
 };
 
-function stopAssembleIntro(): void {
-  for (const plan of introPlans) {
-    utils.remove(plan.el); // cancel any in-flight anime.js tweens on this tile
-    plan.el.style.willChange = "";
-    plan.el.style.transition = "";
-    plan.el.style.transform = "";
+function stopBoardMotion(): void {
+  sweepFinished = null;
+  for (const [el, animation] of meshAnimations) {
+    animation.cancel();
+    el.style.willChange = "";
+    el.style.transition = "";
+    el.style.transform = "";
   }
-  introPlans = [];
+  meshAnimations.clear();
   isAssembling.value = false;
 }
 
-function stopClearOut(): void {
-  const clearAnim = introClearAnim;
-  introClearAnim = null;
-  clearAnim?.cancel();
-
-  for (const mesh of introClearMeshes) {
-    utils.remove(mesh);
-    mesh.style.willChange = "";
-    mesh.style.transition = "";
-    mesh.style.transform = "";
+function syncMotionVisibility(): void {
+  const hidden = document.hidden;
+  for (const animation of meshAnimations.values()) {
+    if (hidden && animation.playState === "running") {
+      animation.pause();
+    } else if (!hidden && animation.playState === "paused") {
+      animation.play();
+    }
   }
-  introClearMeshes = [];
+}
+
+function animateMesh(
+  el: HTMLElement,
+  keyframes: Keyframe[],
+  options: KeyframeAnimationOptions,
+  endTransform: string
+): Promise<boolean> {
+  const animation = el.animate(keyframes, { ...options, fill: "both" });
+  meshAnimations.set(el, animation);
+  if (document.hidden) {
+    animation.pause();
+  }
+  return animation.finished.then(() => {
+    if (meshAnimations.get(el) !== animation) {
+      return false;
+    }
+    el.style.transform = endTransform;
+    animation.cancel();
+    return true;
+  }, () => false);
 }
 
 function prefersReducedMotion(): boolean {
@@ -899,8 +919,7 @@ function runClearOut(onDone: () => void): void {
     return;
   }
 
-  stopAssembleIntro();
-  stopClearOut();
+  stopBoardMotion();
   playClearSound();
 
   const sample = meshes[0];
@@ -926,36 +945,42 @@ function runClearOut(onDone: () => void): void {
   const span = Math.max(1, maxX - minX);
 
   isAssembling.value = true;
-  for (const item of positioned) {
-    item.el.style.willChange = "transform";
-  }
-  const clearAnim = animate(meshes, {
-    translateX: localX,
-    translateY: localY,
-    duration: introClearDuration,
-    delay: (_el, i) =>
-      ((maxX - positioned[i].x) / span) * introClearStagger +
-      Math.random() * 40,
-    ease: "inQuad",
-  });
-  introClearAnim = clearAnim;
-  introClearMeshes = meshes;
-  void clearAnim.then(() => {
-    if (introClearAnim !== clearAnim) {
+  const offscreen = `translate(${localX}px, ${localY}px)`;
+  const sweep = Promise.all(positioned.map(({ el, x }) => {
+    el.style.willChange = "transform";
+    const stagger = ((maxX - x) / span) * introClearStagger;
+    // Keep the original independent jitter and easing on each translation axis.
+    const xDelay = stagger + Math.random() * 40;
+    const yDelay = stagger + Math.random() * 40;
+    const duration = Math.max(xDelay, yDelay) + introClearDuration;
+    const endX = `${localX}px`;
+    const endY = `translateY(${localY}px)`;
+    const frames = [
+      { offset: 0, translate: "0px", transform: restingTransform },
+      { offset: xDelay / duration, translate: "0px", easing: easeInQuad },
+      { offset: (xDelay + introClearDuration) / duration, translate: endX },
+      { offset: yDelay / duration, transform: "translateY(0px)", easing: easeInQuad },
+      { offset: (yDelay + introClearDuration) / duration, transform: endY },
+      { offset: 1, translate: endX, transform: endY },
+    ].sort((a, b) => a.offset - b.offset);
+    return animateMesh(el, frames, { duration }, offscreen);
+  }));
+  sweepFinished = sweep;
+  void sweep.then((completed) => {
+    if (sweepFinished !== sweep || completed.includes(false)) {
       return;
     }
-    introClearAnim = null;
-    introClearMeshes = [];
-    for (const item of positioned) {
-      item.el.style.willChange = "";
-      // Leave the off-screen transform; the drop-in intro overwrites it.
+    sweepFinished = null;
+    meshAnimations.clear();
+    for (const el of meshes) {
+      el.style.willChange = "";
     }
     onDone();
   });
 }
 
 function runAssembleIntro(): void {
-  stopAssembleIntro();
+  stopBoardMotion();
   clockRunning.value = false; // don't count the intro; starts when it settles
   const reduceMotion = prefersReducedMotion();
 
@@ -1060,18 +1085,13 @@ function runAssembleIntro(): void {
     // px along the fall axis, off-screen above rest
     return viewportEntryOffset + introOffscreenStartDistance;
   });
-  // Park every tile fully off-screen along the calibrated up-direction;
-  // anime.js owns the transform from here.
+  // Park every tile fully off-screen before revealing the scene.
   plans.forEach((plan, i) => {
     plan.el.style.willChange = "transform";
-    utils.set(plan.el, {
-      translateX: upX * startOffsets[i],
-      translateY: upY * startOffsets[i],
-    });
+    plan.el.style.transform = `translate(${upX * startOffsets[i]}px, ${upY * startOffsets[i]}px)`;
   });
   void document.body.offsetHeight;
 
-  introPlans = plans;
   isAssembling.value = true;
   boardPreparing.value = false; // tiles are off-screen now — safe to reveal
 
@@ -1090,38 +1110,32 @@ function runAssembleIntro(): void {
     }
   };
 
-  for (const plan of plans) {
-    const bounceX = upX * introBounceScreenPx;
-    const bounceY = upY * introBounceScreenPx;
-    // One uninterrupted fall crosses the viewport boundary at constant speed;
-    // there is no tween handoff there for tiles to bunch around.
-    animate(plan.el, {
-      translateX: 0,
-      translateY: 0,
-      delay: plan.fallDelay,
-      duration: plan.fallTime,
-      ease: "linear",
-      onComplete: () => {
-        fireLanding(); // contact
-        animate(plan.el, {
-          keyframes: [
-            { translateX: bounceX, translateY: bounceY, ease: "outQuad" },
-            { translateX: 0, translateY: 0, ease: "inQuad" },
-          ],
-          duration: introBounceTime,
-          onComplete: () => {
-            plan.el.style.willChange = "";
-            settled += 1;
-            if (settled === plans.length) {
-              introPlans = [];
-              isAssembling.value = false;
-              clockRunning.value = true; // last piece landed → start the clock
-            }
-          },
-        });
-      },
-    });
-  }
+  const bounce = `translate(${upX * introBounceScreenPx}px, ${upY * introBounceScreenPx}px)`;
+  plans.forEach(async ({ el, fallDelay, fallTime }) => {
+    const landed = await animateMesh(el, [
+      { transform: el.style.transform },
+      { transform: restingTransform },
+    ], { delay: fallDelay, duration: fallTime, easing: "linear" }, restingTransform);
+    if (!landed) {
+      return;
+    }
+    fireLanding();
+    const bounced = await animateMesh(el, [
+      { transform: restingTransform, easing: easeOutQuad },
+      { transform: bounce, easing: easeInQuad },
+      { transform: restingTransform },
+    ], { duration: introBounceTime }, restingTransform);
+    if (!bounced) {
+      return;
+    }
+    el.style.willChange = "";
+    settled += 1;
+    if (settled === plans.length) {
+      meshAnimations.clear();
+      isAssembling.value = false;
+      clockRunning.value = true;
+    }
+  });
 }
 
 function mountPolyScene(): void {
@@ -1172,6 +1186,7 @@ onMounted(() => {
   preloadSounds();
   unlockAudioOnFirstGesture();
   window.addEventListener("popstate", restoreGameFromHistory);
+  document.addEventListener("visibilitychange", syncMotionVisibility);
   boardPreparing.value = true; // hide the board until the first drop-in
   const generation = ++introGeneration;
   requestAnimationFrame(() => {
@@ -1190,12 +1205,12 @@ onMounted(() => {
 onBeforeUnmount(() => {
   introGeneration += 1; // invalidate any pending first-load intro
   window.removeEventListener("popstate", restoreGameFromHistory);
+  document.removeEventListener("visibilitychange", syncMotionVisibility);
   removeGestureUnlock?.();
   destroyPolyScene();
   clearSelectedTileVisual();
   clearHintTileVisual();
-  stopAssembleIntro();
-  stopClearOut();
+  stopBoardMotion();
   if (refreshRafId !== null) {
     cancelAnimationFrame(refreshRafId);
     refreshRafId = null;
@@ -1205,7 +1220,7 @@ onBeforeUnmount(() => {
 
 function newGame(): void {
   // Ignore repeat clicks while a board-clear sweep is already in flight.
-  if (introClearAnim) {
+  if (sweepFinished) {
     return;
   }
   const generation = ++introGeneration; // supersede any pending intro
@@ -1230,8 +1245,7 @@ function newGame(): void {
 function restoreGameFromHistory(): void {
   const state = parseGameUrlHash(window.location.hash);
   introGeneration += 1;
-  stopAssembleIntro();
-  stopClearOut();
+  stopBoardMotion();
   clearSelectedTileVisual();
   clearHintTileVisual();
 
