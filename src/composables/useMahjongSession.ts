@@ -251,7 +251,6 @@ export function useMahjongSession(initialState: GameUrlState | null) {
     canUndo,
     canRedo,
     gameUrlState,
-    clearHintState,
     clearSelectionAndHintState,
     selectTile,
     undoMove,

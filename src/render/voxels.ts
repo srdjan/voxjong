@@ -347,10 +347,6 @@ export function createTileMeshSpecs(
       })
     );
 
-    if (polygons.length === 0) {
-      return [];
-    }
-
     return {
       tileId: tile.id,
       tileCode: tile.code,

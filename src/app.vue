@@ -249,11 +249,8 @@ function resolveMeshElement(target: EventTarget | null): HTMLElement | null {
   if (!(target instanceof HTMLElement)) {
     return null;
   }
-  const meshHandle = polySceneHandle?.findMeshByElement(target);
-  if (meshHandle) {
-    return meshHandle.element;
-  }
-  return target.closest(".polycss-mesh") as HTMLElement | null;
+  // findMeshByElement walks up from a face to the mesh that owns it.
+  return polySceneHandle?.findMeshByElement(target)?.element ?? null;
 }
 
 function resolveTileFromMesh(mesh: HTMLElement | null): GameTile | null {
@@ -568,19 +565,10 @@ function destroyPolyScene(): void {
   tileTopArtReferenceBasis = null;
   tileTextureObserver?.disconnect();
   tileTextureObserver = null;
+  // destroy() also removes the .polycss-camera element from the host.
   polySceneHandle?.destroy();
   polySceneHandle = null;
   polyCameraHandle = null;
-
-  const root = sceneRoot.value;
-  if (root) {
-    const staleCameras = Array.from(
-      root.querySelectorAll<HTMLElement>(".polycss-camera")
-    );
-    for (const cameraNode of staleCameras) {
-      cameraNode.remove();
-    }
-  }
   if (tileTextureRefreshRafId !== null) {
     cancelAnimationFrame(tileTextureRefreshRafId);
     tileTextureRefreshRafId = null;
@@ -941,7 +929,6 @@ function mountPolyScene(): void {
     return;
   }
 
-  destroyPolyScene();
   polyCameraHandle = createPolyPerspectiveCamera({
     zoom: zoom.value * polyCameraZoomScale,
     rotX: rotX.value,
