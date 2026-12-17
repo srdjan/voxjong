@@ -44,6 +44,20 @@ async (page) => {
   const hashBefore = await page.evaluate(() => window.location.hash);
   const historyBefore = await page.evaluate(() => window.history.length);
   await newGame.dblclick();
+  await assembling.waitFor();
+  // Headless tabs remain visible. Deliver the browser event at the same boundary.
+  await page.evaluate(() => {
+    Object.defineProperty(document, "hidden", { configurable: true, value: true });
+    document.dispatchEvent(new Event("visibilitychange"));
+  });
+  // The sweep can run for up to 644 ms with stagger and jitter.
+  await page.waitForTimeout(800);
+  equal(await page.evaluate(() => window.location.hash), hashBefore, "hash while the document is hidden");
+  equal(await assembling.count(), 1, "sweep while the document is hidden");
+  await page.evaluate(() => {
+    delete document.hidden;
+    document.dispatchEvent(new Event("visibilitychange"));
+  });
   await page.waitForFunction((hash) => window.location.hash !== hash, hashBefore);
   await introFinished();
   await checkBoardAtRest("new game");
