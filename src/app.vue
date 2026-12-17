@@ -653,18 +653,39 @@ function measureAxisVector(
   };
 }
 
+// Solve a·vX + b·vY = (0, -1): the local X/Y translate that moves a tile
+// straight UP the screen by 1px, whatever the camera angle is. No Z — a large
+// translateZ breaks the symbol paint under perspective and barely moves center
+// tiles. The intro and the New Game sweep share this one direction.
+function screenUpDirection(sample: HTMLElement): { x: number; y: number } {
+  const vX = measureAxisVector(sample, "X");
+  const vY = measureAxisVector(sample, "Y");
+  const det = vX.dx * vY.dy - vY.dx * vX.dy;
+  if (Math.abs(det) > 1e-6) {
+    return { x: vY.dx / det, y: -vX.dx / det };
+  }
+  if (Math.abs(vY.dy) > 1e-6) {
+    return { x: 0, y: -1 / vY.dy };
+  }
+  return { x: 0, y: -1 };
+}
+
 type IntroPlan = {
   el: HTMLElement;
   fallDelay: number; // ms before this tile starts falling
   fallTime: number; // ms of the accelerating fall
 };
 
+function resetMeshMotion(el: HTMLElement): void {
+  utils.remove(el); // cancel any in-flight anime.js tweens on this tile
+  el.style.willChange = "";
+  el.style.transition = "";
+  el.style.transform = "";
+}
+
 function stopAssembleIntro(): void {
   for (const plan of introPlans) {
-    utils.remove(plan.el); // cancel any in-flight anime.js tweens on this tile
-    plan.el.style.willChange = "";
-    plan.el.style.transition = "";
-    plan.el.style.transform = "";
+    resetMeshMotion(plan.el);
   }
   introPlans = [];
   isAssembling.value = false;
@@ -676,10 +697,7 @@ function stopClearOut(): void {
   clearAnim?.cancel();
 
   for (const mesh of introClearMeshes) {
-    utils.remove(mesh);
-    mesh.style.willChange = "";
-    mesh.style.transition = "";
-    mesh.style.transform = "";
+    resetMeshMotion(mesh);
   }
   introClearMeshes = [];
 }
@@ -719,18 +737,10 @@ function runClearOut(onDone: () => void): void {
   stopClearOut();
   playClearSound();
 
-  const sample = meshes[0];
-  const vX = measureAxisVector(sample, "X");
-  const vY = measureAxisVector(sample, "Y");
-  const det = vX.dx * vY.dy - vY.dx * vX.dy;
+  // Move every tile down the screen, well past the bottom edge.
+  const up = screenUpDirection(meshes[0]);
   const height = sceneRoot.value?.clientHeight || window.innerHeight;
-  const screenY = height * 1.4;
-  let localX = 0;
-  let localY = 0;
-  if (Math.abs(det) > 1e-6) {
-    localX = (-screenY * vY.dx) / det;
-    localY = (screenY * vX.dx) / det;
-  }
+  const sweepDistance = height * 1.4;
 
   // Stagger the sweep by mesh position, then add random jitter.
   const positioned = meshes.map((el) => ({
@@ -746,8 +756,8 @@ function runClearOut(onDone: () => void): void {
     item.el.style.willChange = "transform";
   }
   const clearAnim = animate(meshes, {
-    translateX: localX,
-    translateY: localY,
+    translateX: -sweepDistance * up.x,
+    translateY: -sweepDistance * up.y,
     duration: introClearDuration,
     delay: (_el, i) =>
       ((maxX - positioned[i].x) / span) * introClearStagger +
@@ -837,22 +847,7 @@ function runAssembleIntro(): void {
 
   // Calibrate the straight-up-the-screen direction, then start every tile
   // safely above the viewport, whatever the camera angle/units are.
-  const sample = plans[0].el;
-  const vX = measureAxisVector(sample, "X");
-  const vY = measureAxisVector(sample, "Y");
-  // Solve a·vX + b·vY = (0, -1): the local X/Y translate that moves a tile
-  // straight UP the screen by 1px. No Z — a large translateZ breaks the symbol
-  // paint under perspective and barely moves center tiles. (upX, upY) is that
-  // per-pixel direction, shared by all tiles.
-  const det = vX.dx * vY.dy - vY.dx * vX.dy;
-  let upX = 0;
-  let upY = -1;
-  if (Math.abs(det) > 1e-6) {
-    upX = vY.dx / det;
-    upY = -vX.dx / det;
-  } else if (Math.abs(vY.dy) > 1e-6) {
-    upY = -1 / vY.dy;
-  }
+  const { x: upX, y: upY } = screenUpDirection(plans[0].el);
   // New Game's clear-out deliberately leaves a transform behind. Clear every
   // tile first, then measure them all, then park them all: separate passes
   // keep style writes from forcing a fresh layout for each tile measured.
