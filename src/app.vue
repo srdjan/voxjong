@@ -499,22 +499,12 @@ function syncPolyCamera(): void {
     rotX: rotX.value,
     rotY: rotY.value,
   });
+  const { x, y } = polySceneViewportOffset;
+  // polycss has no screen-space offset option, so insert it after the scale.
   polySceneHandle.sceneElement.style.transform = buildPolyCameraSceneTransform(
     polyCameraHandle.state,
     { autoCenterOffset: tileMeshAutoCenterOffset.value, layoutScale: 1 }
-  );
-  syncPolySceneViewportOffset();
-}
-
-function syncPolySceneViewportOffset(): void {
-  const sceneElement = polySceneHandle?.sceneElement;
-  if (!sceneElement) {
-    return;
-  }
-  sceneElement.style.transform = sceneElement.style.transform.replace(
-    /^(scale\([^)]+\))/,
-    `$1 translate(${polySceneViewportOffset.x}px, ${polySceneViewportOffset.y}px)`
-  );
+  ).replace(/^scale\([^)]+\)/, (scale) => `${scale} translate(${x}px, ${y}px)`);
 }
 
 function syncPolyTileMeshes(nextTileMeshes: TileMeshSpec[]): void {
