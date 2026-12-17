@@ -13,8 +13,12 @@ async (page) => {
   const assembling = scene.and(page.locator(".is-assembling"));
   const newGame = page.getByRole("button", { name: "New Game" });
   const timer = page.locator(".chip--timer .chip-value");
-  const meshTransforms = () =>
-    page.locator(".polycss-mesh").evaluateAll((meshes) => [...new Set(meshes.map((mesh) => mesh.style.transform))]);
+  const restingMeshes = () => page.locator(".polycss-mesh").evaluateAll((meshes) =>
+    meshes.filter((mesh) => {
+      const { transform, translate } = getComputedStyle(mesh);
+      return translate === "none" && (transform === "none" || new DOMMatrixReadOnly(transform).isIdentity);
+    }).length
+  );
   const introFinished = async () => {
     await assembling.waitFor({ timeout: 60000 });
     await scene.and(page.locator(":not(.is-preparing):not(.is-assembling)")).waitFor({ timeout: 60000 });
@@ -29,7 +33,7 @@ async (page) => {
   const checkBoardAtRest = async (label) => {
     await page.locator(".chip--tiles").getByText("144/144", { exact: true }).waitFor();
     equal(await page.locator(".is-assembling").count(), 0, `${label}: assembling elements`);
-    equal(await meshTransforms(), ["translate(0px, 0px)"], `${label}: mesh transforms`);
+    equal(await restingMeshes(), 144, `${label}: resting meshes`);
     await clockAdvances();
   };
 
@@ -59,12 +63,6 @@ async (page) => {
   equal(await page.evaluate(() => window.location.hash), "#BNKWQHM", "restored game: hash after clock advances");
   await page.locator(".chip--tiles").getByText("144/144", { exact: true }).waitFor();
   equal(await page.locator(".is-assembling").count(), 0, "restored game: assembling elements");
-  const restingMeshes = await page.locator(".polycss-mesh").evaluateAll((meshes) =>
-    meshes.filter((mesh) => {
-      const transform = getComputedStyle(mesh).transform;
-      return transform === "none" || new DOMMatrixReadOnly(transform).isIdentity;
-    }).length
-  );
-  equal(restingMeshes, 144, "restored game: resting meshes");
+  equal(await restingMeshes(), 144, "restored game: resting meshes");
   return "Normal-motion intro, sweep, and Back during a sweep passed";
 }
