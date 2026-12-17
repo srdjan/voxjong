@@ -7,7 +7,14 @@ const rotXMax = 89;
 const rotateSpeed = 0.2;
 const isometricView = { rotX: 55, rotY: 35 };
 const topDownView = { rotX: 0, rotY: 90 };
-const zoomMaxDesktop = 2.8;
+// Zoom limits by the short side of the viewport, smallest screens first.
+const desktopZoom = { maxShortSide: Infinity, max: 2.8, initial: 1.5 };
+const viewportZooms = [
+  { maxShortSide: 420, max: 1.15, initial: 0.84 },
+  { maxShortSide: 540, max: 1.3, initial: 0.92 },
+  { maxShortSide: 768, max: 1.6, initial: 1.15 },
+  desktopZoom,
+];
 
 function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value));
@@ -21,6 +28,13 @@ function viewportShortSide(): number {
   const viewportWidth = viewport?.width ?? window.innerWidth;
   const viewportHeight = viewport?.height ?? window.innerHeight;
   return Math.min(viewportWidth, viewportHeight);
+}
+
+function viewportZoom(): typeof desktopZoom {
+  const shortSide = viewportShortSide();
+  return (
+    viewportZooms.find((entry) => shortSide <= entry.maxShortSide) ?? desktopZoom
+  );
 }
 
 function touchDistance(touches: TouchList): number {
@@ -40,11 +54,11 @@ function preventNativeGestureZoom(event: Event): void {
 }
 
 export function useVoxjongView() {
-  const rotX = ref(55);
-  const rotY = ref(35);
-  const zoom = ref(1.5);
+  const rotX = ref(isometricView.rotX);
+  const rotY = ref(isometricView.rotY);
+  const zoom = ref(desktopZoom.initial);
   const zoomMin = 0.65;
-  const zoomMaxCurrent = ref(zoomMaxDesktop);
+  const zoomMaxCurrent = ref(desktopZoom.max);
   const viewMode = ref<ViewMode>("isometric");
   const pinchDistance = ref<number | null>(null);
   let viewportRafId: number | null = null;
@@ -65,37 +79,8 @@ export function useVoxjongView() {
     setZoom(zoom.value + delta);
   }
 
-  function computeViewportZoomMax(): number {
-    const shortSide = viewportShortSide();
-
-    if (shortSide <= 420) {
-      return 1.15;
-    }
-    if (shortSide <= 540) {
-      return 1.3;
-    }
-    if (shortSide <= 768) {
-      return 1.6;
-    }
-    return zoomMaxDesktop;
-  }
-
-  function computeViewportDefaultZoom(): number {
-    const shortSide = viewportShortSide();
-    if (shortSide <= 420) {
-      return 0.84;
-    }
-    if (shortSide <= 540) {
-      return 0.92;
-    }
-    if (shortSide <= 768) {
-      return 1.15;
-    }
-    return 1.5;
-  }
-
   function updateViewportZoomBounds(): void {
-    zoomMaxCurrent.value = computeViewportZoomMax();
+    zoomMaxCurrent.value = viewportZoom().max;
     const clampedZoom = clampZoom(zoom.value);
     if (clampedZoom !== zoom.value) {
       zoom.value = clampedZoom;
@@ -176,13 +161,9 @@ export function useVoxjongView() {
     pinchDistance.value = null;
   }
 
-  function clampCurrentView(): void {
-    rotX.value = clampRotX(rotX.value);
-  }
-
   onMounted(() => {
     updateViewportZoomBounds();
-    zoom.value = clampZoom(computeViewportDefaultZoom());
+    zoom.value = clampZoom(viewportZoom().initial);
     window.addEventListener("resize", scheduleViewportZoomBoundsUpdate, {
       passive: true,
     });
@@ -242,6 +223,5 @@ export function useVoxjongView() {
     onTouchMove,
     onTouchEnd,
     resetGestureState,
-    clampCurrentView,
   };
 }

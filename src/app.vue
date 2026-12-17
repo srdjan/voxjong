@@ -150,7 +150,6 @@ const {
   onTouchMove,
   onTouchEnd,
   resetGestureState,
-  clampCurrentView,
 } = useVoxjongView();
 
 const {
@@ -963,7 +962,6 @@ onMounted(() => {
   boardPreparing.value = true; // hide the board until the first drop-in
   const generation = ++introGeneration;
   requestAnimationFrame(() => {
-    clampCurrentView();
     mountPolyScene();
     // Warm decoded tile images in parallel. The off-screen fall gives them time
     // to become ready without leaving the board blank while every image waits.
