@@ -8,6 +8,7 @@ import landing2Url from "../assets/sounds/landing-2.wav";
 import clearUrl from "../assets/sounds/clear.wav";
 import hintUrl from "../assets/sounds/hint.wav";
 import winUrl from "../assets/sounds/win.wav";
+import { readStored, writeStored } from "../storage";
 
 // Each interaction randomizes across a small set of variants so repeated taps
 // don't sound mechanically identical.
@@ -29,25 +30,11 @@ export const clearSoundDurationMs = 604;
 
 const muteStorageKey = "voxjong-muted";
 
-function readStoredMuted(): boolean {
-  // Muted by default; only an explicit stored "false" unmutes.
-  try {
-    return window.localStorage.getItem(muteStorageKey) !== "false";
-  } catch {
-    return true;
-  }
-}
-
-function persistMuted(muted: boolean): void {
-  try {
-    window.localStorage.setItem(muteStorageKey, String(muted));
-  } catch {
-    // Ignore storage failures; muting stays in-memory for the session.
-  }
-}
-
 // Shared across every useSound() caller so the toggle stays in sync app-wide.
-const isMuted = ref(typeof window === "undefined" ? true : readStoredMuted());
+// Muted by default; only an explicit stored "false" unmutes.
+const isMuted = ref(
+  typeof window === "undefined" ? true : readStored(muteStorageKey) !== "false"
+);
 
 // One shared AudioContext + decoded-buffer cache for the whole app.
 let audioContext: AudioContext | null = null;
@@ -156,7 +143,7 @@ export function useSound() {
   function toggleMuted(): void {
     const muted = !isMuted.value;
     isMuted.value = muted;
-    persistMuted(muted);
+    writeStored(muteStorageKey, String(muted));
     if (!muted) {
       unlock(); // resume the context so the next sound plays without a gesture
     }

@@ -16,6 +16,7 @@ import { clearSoundDurationMs, useSound } from "./composables/useSound";
 import { useVoxjongView } from "./composables/useVoxjongView";
 import { overlapGridRect, turtleCells, type GameTile } from "./game/mahjong";
 import { parseGameUrlHash, writeGameUrlState } from "./game/urlState";
+import { readStored, writeStored } from "./storage";
 import {
   computeTileGridDimensions,
   createTileMeshSpecs,
@@ -194,23 +195,6 @@ const soundToggleLabel = computed(() =>
   isMuted.value ? "Sound Off" : "Sound On"
 );
 
-function readStoredThemePreference(): ThemeName | null {
-  try {
-    const stored = window.localStorage.getItem(themeStorageKey);
-    return stored === "light" || stored === "dark" ? stored : null;
-  } catch {
-    return null;
-  }
-}
-
-function persistThemePreference(preference: ThemeName): void {
-  try {
-    window.localStorage.setItem(themeStorageKey, preference);
-  } catch {
-    return;
-  }
-}
-
 function syncThemeMetaColor(color: string): void {
   if (typeof document === "undefined") {
     return;
@@ -227,7 +211,7 @@ function syncThemeMetaColor(color: string): void {
 function toggleTheme(): void {
   const nextTheme = resolvedTheme.value === "dark" ? "light" : "dark";
   resolvedTheme.value = nextTheme;
-  persistThemePreference(nextTheme);
+  writeStored(themeStorageKey, nextTheme);
 }
 
 function redoMove(): void {
@@ -955,7 +939,7 @@ function unlockAudioOnFirstGesture(): void {
 }
 
 onMounted(() => {
-  resolvedTheme.value = readStoredThemePreference() ?? "light";
+  resolvedTheme.value = readStored(themeStorageKey) === "dark" ? "dark" : "light";
   preloadSounds();
   unlockAudioOnFirstGesture();
   window.addEventListener("popstate", restoreGameFromHistory);
