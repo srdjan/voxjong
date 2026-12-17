@@ -22,11 +22,7 @@ function bounds(
 ): TileBounds {
   return {
     id,
-    x: gridX,
-    y: gridY,
     z,
-    x2: gridX + 2,
-    y2: gridY + 2,
     gridX,
     gridY,
     gridX2: gridX + 2,
@@ -57,11 +53,7 @@ describe("Mahjong turtle layout", () => {
     ).toBe(true);
     expect(turtleCells[0]).toMatchObject({
       id: 0,
-      x: 2,
-      y: 0,
       z: 0,
-      x2: 4,
-      y2: 2,
       gridX: 2,
       gridY: 0,
       gridX2: 4,
@@ -69,11 +61,7 @@ describe("Mahjong turtle layout", () => {
     });
     expect(turtleCells[84]).toMatchObject({
       id: 84,
-      x: 0,
-      y: 7,
       z: 0,
-      x2: 2,
-      y2: 9,
       gridX: 0,
       gridY: 7,
       gridX2: 2,
@@ -81,11 +69,7 @@ describe("Mahjong turtle layout", () => {
     });
     expect(turtleCells[143]).toMatchObject({
       id: 143,
-      x: 13,
-      y: 7,
       z: 4,
-      x2: 15,
-      y2: 9,
       gridX: 13,
       gridY: 7,
       gridX2: 15,

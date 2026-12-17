@@ -54,11 +54,7 @@ export type TileCode = (typeof requiredTileNames)[number];
 export type GameTile = {
   id: number;
   code: TileCode;
-  x: number;
-  y: number;
   z: number;
-  x2: number;
-  y2: number;
   gridX: number;
   gridY: number;
   gridX2: number;
@@ -68,7 +64,7 @@ export type GameTile = {
 
 export type TileBounds = Pick<
   GameTile,
-  "id" | "x" | "y" | "z" | "x2" | "y2" | "gridX" | "gridY" | "gridX2" | "gridY2"
+  "id" | "z" | "gridX" | "gridY" | "gridX2" | "gridY2"
 >;
 
 export type TilePair = [number, number];
@@ -170,22 +166,14 @@ if (turtleCoords.length !== 144) {
   );
 }
 
-export const turtleCells: TileBounds[] = turtleCoords.map((coord, index) => {
-  const gridX = coord.x;
-  const gridY = coord.y;
-  return {
-    id: index,
-    x: coord.x,
-    y: coord.y,
-    z: coord.z,
-    x2: coord.x + tileGridSpan,
-    y2: coord.y + tileGridSpan,
-    gridX,
-    gridY,
-    gridX2: gridX + tileGridSpan,
-    gridY2: gridY + tileGridSpan,
-  };
-});
+export const turtleCells: TileBounds[] = turtleCoords.map((coord, index) => ({
+  id: index,
+  z: coord.z,
+  gridX: coord.x,
+  gridY: coord.y,
+  gridX2: coord.x + tileGridSpan,
+  gridY2: coord.y + tileGridSpan,
+}));
 
 export function createPairBag(
   random: RandomSource = Math.random

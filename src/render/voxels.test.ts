@@ -13,11 +13,7 @@ function tile(id: number, code: TileCode): GameTile {
   return {
     id,
     code,
-    x: 1,
-    y: 2,
     z: 3,
-    x2: 2,
-    y2: 3,
     gridX: 4,
     gridY: 5,
     gridX2: 6,
@@ -123,13 +119,9 @@ describe("PolyCSS tile rendering", () => {
     const rightNeighbor: GameTile = {
       ...tile(2, "Man2"),
       gridX: base.gridX2,
-      x: base.gridX2,
       gridX2: base.gridX2 + (base.gridX2 - base.gridX),
-      x2: base.gridX2 + (base.gridX2 - base.gridX),
       gridY: base.gridY,
-      y: base.gridY,
       gridY2: base.gridY2,
-      y2: base.gridY2,
       z: base.z,
     };
 
@@ -156,13 +148,9 @@ describe("PolyCSS tile rendering", () => {
     const partialRightNeighbor: GameTile = {
       ...tile(2, "Man2"),
       gridX: base.gridX2,
-      x: base.gridX2,
       gridX2: base.gridX2 + 2,
-      x2: base.gridX2 + 2,
       gridY: base.gridY + 1,
-      y: base.gridY + 1,
       gridY2: base.gridY + 3,
-      y2: base.gridY + 3,
       z: base.z,
     };
 
@@ -261,10 +249,6 @@ describe("PolyCSS tile rendering", () => {
       const partialNeighbor: GameTile = {
         ...tile(2, "Man2"),
         ...neighbor,
-        x: neighbor.gridX,
-        x2: neighbor.gridX2,
-        y: neighbor.gridY,
-        y2: neighbor.gridY2,
         z: base.z,
       };
 
